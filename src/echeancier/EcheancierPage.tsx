@@ -21,11 +21,16 @@ const repo = createIndexedDbRepository<Echeance>('echeances')
 
 type Filter = Kind | 'toutes'
 
-export default function EcheancierPage() {
+interface Props {
+  /** Échéance ouverte en modification, ou « new » pour en créer une (piloté par l'adresse de la page). */
+  openId?: string
+  onOpen(id: string | undefined): void
+}
+
+export default function EcheancierPage({ openId, onOpen }: Props) {
   const { items, error, clearError, create, update, remove } = useCollection(repo)
   const [filter, setFilter] = useState<Filter>('toutes')
   const [hideDone, setHideDone] = useState(false)
-  const [editing, setEditing] = useState<Echeance | 'new' | undefined>()
   const today = todayIso()
 
   const visible = useMemo(
@@ -39,6 +44,7 @@ export default function EcheancierPage() {
   const summary = useMemo(() => paymentSummary(items ?? [], today), [items, today])
   const lateCount = (items ?? []).filter((e) => isLate(e, today)).length
 
+  const editing = openId === 'new' ? 'new' : items?.find((e) => e.id === openId)
   if (editing) {
     const initial = editing === 'new' ? undefined : editing
     return (
@@ -46,15 +52,15 @@ export default function EcheancierPage() {
         key={initial?.id ?? 'new'}
         initial={initial}
         defaultKind={filter === 'toutes' ? 'travaux' : filter}
-        onCancel={() => setEditing(undefined)}
+        onCancel={() => onOpen(undefined)}
         onSave={(data) => {
-          setEditing(undefined)
+          onOpen(undefined)
           void (initial ? update(initial.id, data) : create(data))
         }}
         onRemove={
           initial
             ? () => {
-                setEditing(undefined)
+                onOpen(undefined)
                 void remove(initial.id)
               }
             : undefined
@@ -67,7 +73,7 @@ export default function EcheancierPage() {
     <div className="echeancier">
       <div className="page-header">
         <h2>Échéancier</h2>
-        <button className="primary" onClick={() => setEditing('new')}>
+        <button className="primary" onClick={() => onOpen('new')}>
           + Ajouter
         </button>
       </div>
@@ -147,7 +153,7 @@ export default function EcheancierPage() {
                       >
                         {e.status === 'termine' ? '✓' : ''}
                       </button>
-                      <button className="echeance-main" onClick={() => setEditing(e)}>
+                      <button className="echeance-main" onClick={() => onOpen(e.id)}>
                         <span className="doc-name">
                           {kindInfo(e.kind).icon} {e.title}
                         </span>

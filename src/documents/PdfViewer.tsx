@@ -1,8 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { GlobalWorkerOptions, getDocument, type PDFDocumentProxy } from 'pdfjs-dist'
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-
-GlobalWorkerOptions.workerSrc = workerUrl
+import { getDocument, type PDFDocumentProxy } from './pdfjs'
 
 interface Props {
   blob: Blob

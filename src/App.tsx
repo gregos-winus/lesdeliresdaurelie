@@ -1,13 +1,21 @@
 import { useEffect, useState } from 'react'
 import DocumentsPage from './documents/DocumentsPage'
 import EcheancierPage from './echeancier/EcheancierPage'
+import SearchPage from './search/SearchPage'
 
 const TABS = [
   { id: 'documents', label: 'Documents', icon: '📁' },
   { id: 'echeancier', label: 'Échéancier', icon: '📅' },
+  { id: 'recherche', label: 'Rechercher', icon: '🔍' },
 ] as const
 
 type TabId = (typeof TABS)[number]['id']
+
+interface Route {
+  tab: TabId
+  /** Élément ouvert dans l'onglet (document, échéance), ou texte recherché dans l'onglet Rechercher. */
+  param?: string
+}
 
 function useOnline(): boolean {
   const [online, setOnline] = useState(navigator.onLine)
@@ -23,25 +31,42 @@ function useOnline(): boolean {
   return online
 }
 
-function tabFromHash(): TabId {
-  const id = window.location.hash.slice(1)
-  return TABS.some((t) => t.id === id) ? (id as TabId) : 'documents'
+function parseHash(): Route {
+  const [tab, ...rest] = window.location.hash.slice(1).split('/')
+  const param = rest.length ? decodeURIComponent(rest.join('/')) : undefined
+  return TABS.some((t) => t.id === tab) ? { tab: tab as TabId, param } : { tab: 'documents' }
 }
 
-/** Onglet courant, gardé dans l'adresse (#echeancier) pour que le bouton retour et le rechargement fonctionnent. */
-function useTab(): [TabId, (id: TabId) => void] {
-  const [tab, setTab] = useState<TabId>(tabFromHash)
+function toHash(route: Route): string {
+  return '#' + route.tab + (route.param ? '/' + encodeURIComponent(route.param) : '')
+}
+
+/**
+ * La navigation est gardée dans l'adresse (ex. #echeancier/<id>), pour que le bouton retour
+ * du téléphone et le rechargement de la page fonctionnent.
+ */
+function useRoute(): [Route, (route: Route, replace?: boolean) => void] {
+  const [route, setRoute] = useState<Route>(parseHash)
   useEffect(() => {
-    const onHash = () => setTab(tabFromHash())
+    const onHash = () => setRoute(parseHash())
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
-  return [tab, (id) => (window.location.hash = id)]
+  const navigate = (next: Route, replace = false) => {
+    if (replace) {
+      history.replaceState(null, '', toHash(next))
+      setRoute(next)
+    } else {
+      window.location.hash = toHash(next)
+    }
+  }
+  return [route, navigate]
 }
 
 export default function App() {
   const online = useOnline()
-  const [tab, setTab] = useTab()
+  const [route, navigate] = useRoute()
+  const [lastQuery, setLastQuery] = useState('')
 
   return (
     <div className="app">
@@ -50,16 +75,30 @@ export default function App() {
         {!online && <span className="status offline">Hors ligne</span>}
       </header>
       <main>
-        {tab === 'documents' && <DocumentsPage />}
-        {tab === 'echeancier' && <EcheancierPage />}
+        {route.tab === 'documents' && (
+          <DocumentsPage openId={route.param} onOpen={(id) => navigate({ tab: 'documents', param: id })} />
+        )}
+        {route.tab === 'echeancier' && (
+          <EcheancierPage openId={route.param} onOpen={(id) => navigate({ tab: 'echeancier', param: id })} />
+        )}
+        {route.tab === 'recherche' && (
+          <SearchPage
+            query={route.param ?? ''}
+            onQueryChange={(q) => {
+              setLastQuery(q)
+              navigate({ tab: 'recherche', param: q || undefined }, true)
+            }}
+            onOpen={(type, id) => navigate({ tab: type === 'document' ? 'documents' : 'echeancier', param: id })}
+          />
+        )}
       </main>
       <nav className="tabbar">
         {TABS.map((t) => (
           <button
             key={t.id}
-            className={tab === t.id ? 'active' : ''}
-            aria-current={tab === t.id ? 'page' : undefined}
-            onClick={() => setTab(t.id)}
+            className={route.tab === t.id ? 'active' : ''}
+            aria-current={route.tab === t.id ? 'page' : undefined}
+            onClick={() => navigate({ tab: t.id, param: t.id === 'recherche' ? lastQuery || undefined : undefined })}
           >
             <span aria-hidden>{t.icon}</span>
             {t.label}

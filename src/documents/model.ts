@@ -20,6 +20,8 @@ export interface DocumentItem extends Entity {
   /** Identifiant du contenu dans le BlobStore. */
   fileId: string
   notes?: string
+  /** Texte extrait du PDF, pour la recherche. Absent tant que l'extraction n'a pas été faite. */
+  text?: string
 }
 
 export function categoryLabel(id: CategoryId): string {

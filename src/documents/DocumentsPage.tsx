@@ -7,11 +7,16 @@ type Filter = CategoryId | 'toutes'
 
 const ICONS = { pdf: '📄', image: '🖼️', none: '📎' } as const
 
-export default function DocumentsPage() {
+interface Props {
+  /** Document ouvert (piloté par l'adresse de la page). */
+  openId?: string
+  onOpen(id: string | undefined): void
+}
+
+export default function DocumentsPage({ openId, onOpen }: Props) {
   const { items, error, clearError, add, update, remove } = useDocuments()
   const [filter, setFilter] = useState<Filter>('toutes')
   const [search, setSearch] = useState('')
-  const [openId, setOpenId] = useState<string | undefined>()
   const [dragging, setDragging] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -41,10 +46,10 @@ export default function DocumentsPage() {
       <DocumentViewer
         key={open.id}
         doc={open}
-        onClose={() => setOpenId(undefined)}
+        onClose={() => onOpen(undefined)}
         onUpdate={(changes) => void update(open.id, changes)}
         onRemove={() => {
-          setOpenId(undefined)
+          onOpen(undefined)
           void remove(open)
         }}
       />
@@ -122,7 +127,7 @@ export default function DocumentsPage() {
         <ul className="doc-list">
           {visible.map((d) => (
             <li key={d.id}>
-              <button className="doc-row" onClick={() => setOpenId(d.id)}>
+              <button className="doc-row" onClick={() => onOpen(d.id)}>
                 <span className="doc-icon" aria-hidden>
                   {ICONS[previewKind(d.mimeType, d.name)]}
                 </span>

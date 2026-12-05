@@ -1,0 +1,142 @@
+import { useEffect, useMemo, useState } from 'react'
+import { categoryLabel, type DocumentItem } from '../documents/model'
+import { indexMissingPdfText, listDocuments } from '../documents/store'
+import { kindInfo, formatDate, formatEuros, statusLabel, type Echeance } from '../echeancier/model'
+import { createIndexedDbRepository } from '../storage/indexedDb'
+import { buildIndex, search, type ResultType, type SearchEntry } from './searchIndex'
+
+const echeances = createIndexedDbRepository<Echeance>('echeances')
+
+const TYPE_LABELS: Record<ResultType, { label: string; icon: string }> = {
+  document: { label: 'Documents', icon: '📁' },
+  echeance: { label: 'Échéancier', icon: '📅' },
+}
+
+function documentEntry(d: DocumentItem): SearchEntry {
+  return {
+    key: `document:${d.id}`,
+    type: 'document',
+    refId: d.id,
+    title: d.name,
+    subtitle: categoryLabel(d.category),
+    body: [d.notes, d.text].filter(Boolean).join('\n'),
+  }
+}
+
+function echeanceEntry(e: Echeance): SearchEntry {
+  const info = kindInfo(e.kind)
+  return {
+    key: `echeance:${e.id}`,
+    type: 'echeance',
+    refId: e.id,
+    title: e.title,
+    subtitle: [
+      `${info.icon} ${info.label}`,
+      formatDate(e.date) + (e.endDate ? ` → ${formatDate(e.endDate)}` : ''),
+      e.who,
+      e.amount !== undefined ? formatEuros(e.amount) : undefined,
+      statusLabel(e.kind, e.status),
+    ]
+      .filter(Boolean)
+      .join(' · '),
+    body: e.notes ?? '',
+  }
+}
+
+async function loadEntries(): Promise<SearchEntry[]> {
+  const [docs, echs] = await Promise.all([listDocuments(), echeances.list()])
+  return [...docs.map(documentEntry), ...echs.map(echeanceEntry)]
+}
+
+interface Props {
+  query: string
+  onQueryChange(q: string): void
+  onOpen(type: ResultType, id: string): void
+}
+
+export default function SearchPage({ query, onQueryChange, onOpen }: Props) {
+  const [entries, setEntries] = useState<SearchEntry[] | undefined>()
+  const [indexing, setIndexing] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      setEntries(await loadEntries())
+      // Les PDF importés avant l'arrivée de la recherche n'ont pas encore de texte : on l'extrait une fois.
+      setIndexing(true)
+      const count = await indexMissingPdfText()
+      if (cancelled) return
+      setIndexing(false)
+      if (count > 0) setEntries(await loadEntries())
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const index = useMemo(() => (entries ? buildIndex(entries) : undefined), [entries])
+  const hits = useMemo(() => (index ? search(index, query) : []), [index, query])
+
+  const groups = (Object.keys(TYPE_LABELS) as ResultType[])
+    .map((type) => ({ type, hits: hits.filter((h) => h.entry.type === type) }))
+    .filter((g) => g.hits.length > 0)
+
+  return (
+    <div className="search-page">
+      <div className="page-header">
+        <h2>Rechercher</h2>
+      </div>
+      <input
+        className="search"
+        type="search"
+        autoFocus
+        placeholder="Mots-clés : carrelage, fondations, Dupont…"
+        value={query}
+        onChange={(e) => onQueryChange(e.target.value)}
+        aria-label="Mots-clés"
+      />
+      <p className="muted search-help">
+        Majuscules, accents et petites fautes de frappe sont ignorés. La recherche porte aussi sur le texte des PDF.
+        {indexing && ' Analyse des PDF en cours…'}
+      </p>
+
+      {!entries ? (
+        <p className="muted">Chargement…</p>
+      ) : !query.trim() ? null : hits.length === 0 ? (
+        <div className="empty">
+          <p>Aucun résultat pour « {query} ».</p>
+        </div>
+      ) : (
+        <>
+          <p className="muted">
+            {hits.length} résultat{hits.length > 1 ? 's' : ''}
+          </p>
+          {groups.map((g) => (
+            <section key={g.type} className="month">
+              <h3>
+                {TYPE_LABELS[g.type].icon} {TYPE_LABELS[g.type].label}
+              </h3>
+              <ul className="doc-list">
+                {g.hits.map((h) => (
+                  <li key={h.entry.key}>
+                    <button className="doc-row result" onClick={() => onOpen(h.entry.type, h.entry.refId)}>
+                      <span className="doc-text">
+                        <span className="doc-name">{h.entry.title}</span>
+                        <span className="muted">{h.entry.subtitle}</span>
+                        {h.snippet && (
+                          <span className="snippet">
+                            {h.snippet.map((s, i) => (s.match ? <mark key={i}>{s.text}</mark> : <span key={i}>{s.text}</span>))}
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </>
+      )}
+    </div>
+  )
+}
