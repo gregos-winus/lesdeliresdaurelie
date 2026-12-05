@@ -27,6 +27,16 @@ export interface DocumentItem extends Entity {
   text?: string
   /** Pourquoi l'app a choisi la catégorie à l'import (mots repérés). Effacé si la catégorie est changée à la main. */
   autoReasons?: string[]
+  /** Réglages du document dans la visualisation 3D. Absent : valeurs par défaut (affiché). */
+  scene?: SceneSettings
+}
+
+export interface SceneSettings {
+  visible: boolean
+  /** Groupes masqués : « type:murs », « niveau:Étage 1 »… */
+  hiddenGroups: string[]
+  /** Largeur réelle du plan 2D, en mètres. */
+  widthM?: number
 }
 
 export function categoryLabel(id: CategoryId): string {

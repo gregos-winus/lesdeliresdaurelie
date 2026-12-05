@@ -1,11 +1,15 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import DocumentsPage from './documents/DocumentsPage'
 import EcheancierPage from './echeancier/EcheancierPage'
 import SearchPage from './search/SearchPage'
 
+// La 3D pèse lourd (three.js, lecteur IFC) : elle n'est chargée qu'à l'ouverture de l'onglet.
+const Viewer3DPage = lazy(() => import('./viewer3d/Viewer3DPage'))
+
 const TABS = [
   { id: 'documents', label: 'Documents', icon: '📁' },
   { id: 'echeancier', label: 'Échéancier', icon: '📅' },
+  { id: '3d', label: '3D', icon: '🧊' },
   { id: 'recherche', label: 'Rechercher', icon: '🔍' },
 ] as const
 
@@ -80,6 +84,11 @@ export default function App() {
         )}
         {route.tab === 'echeancier' && (
           <EcheancierPage openId={route.param} onOpen={(id) => navigate({ tab: 'echeancier', param: id })} />
+        )}
+        {route.tab === '3d' && (
+          <Suspense fallback={<p className="muted">Chargement de la 3D…</p>}>
+            <Viewer3DPage />
+          </Suspense>
         )}
         {route.tab === 'recherche' && (
           <SearchPage
