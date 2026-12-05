@@ -6,7 +6,7 @@ import { useDocuments } from './store'
 
 type Filter = CategoryId | 'toutes'
 
-const ICONS = { pdf: '📄', image: '🖼️', none: '📎' } as const
+const ICONS = { pdf: '📄', image: '🖼️', link: '🔗', none: '📎' } as const
 
 interface Props {
   /** Document ouvert (piloté par l'adresse de la page). */
@@ -177,7 +177,7 @@ export default function DocumentsPage({ openId, onOpen }: Props) {
                     <span className="doc-text">
                       <span className="doc-name">{d.name}</span>
                       <span className="muted">
-                        {categoryLabel(d.category)} · {formatSize(d.size)} ·{' '}
+                        {categoryLabel(d.category)} · {d.fileId ? formatSize(d.size) : 'lien'} ·{' '}
                         {new Date(d.createdAt).toLocaleDateString('fr-FR')}
                       </span>
                     </span>

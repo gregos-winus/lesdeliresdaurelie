@@ -1,14 +1,15 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import RenameField from './RenameField'
-import { CATEGORIES, formatSize, previewKind, type CategoryId, type DocumentItem } from './model'
-import { getDocumentFile } from './store'
+import { CATEGORIES, formatSize, isLink, previewKind, ROOMS, type CategoryId, type DocumentItem } from './model'
+import { getDocumentFile, type DocumentChanges } from './store'
+import { siteName } from '../inspirations/rooms'
 
 const PdfViewer = lazy(() => import('./PdfViewer'))
 
 interface Props {
   doc: DocumentItem
   onClose(): void
-  onUpdate(changes: Partial<Pick<DocumentItem, 'name' | 'category' | 'notes'>>): void
+  onUpdate(changes: DocumentChanges): void
   onRemove(): void
 }
 
@@ -59,13 +60,27 @@ export default function DocumentViewer({ doc, onClose, onUpdate, onRemove }: Pro
             ))}
           </select>
         </label>
+        {(doc.category === 'inspiration' || doc.room) && (
+          <label>
+            Pièce{' '}
+            <select value={doc.room ?? ''} onChange={(e) => onUpdate({ room: e.target.value || undefined })}>
+              <option value="">Sans pièce</option>
+              {ROOMS.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {doc.autoReasons && (
           <span className="muted">
             Rangé automatiquement{doc.autoReasons.length ? ` (${doc.autoReasons.join(', ')})` : ''}
           </span>
         )}
         <span className="muted">
-          {formatSize(doc.size)} · ajouté le {new Date(doc.createdAt).toLocaleDateString('fr-FR')}
+          {isLink(doc) ? 'Lien' : formatSize(doc.size)} · ajouté le{' '}
+          {new Date(doc.createdAt).toLocaleDateString('fr-FR')}
         </span>
       </div>
 
@@ -78,21 +93,28 @@ export default function DocumentViewer({ doc, onClose, onUpdate, onRemove }: Pro
         }}
       />
 
-      <div className="viewer-body">
-        {!blob && <p className="muted">Chargement…</p>}
-        {blob && kind === 'pdf' && (
-          <Suspense fallback={<p className="muted">Chargement du lecteur PDF…</p>}>
-            <PdfViewer blob={blob} />
-          </Suspense>
-        )}
-        {url && kind === 'image' && <img className="image-preview" src={url} alt={doc.name} />}
-        {blob && kind === 'none' && (
-          <p className="muted">
-            Aperçu indisponible pour ce type de fichier. Les plans 3D (IFC, glTF, OBJ) seront affichables
-            dans une prochaine version.
-          </p>
-        )}
-      </div>
+      {doc.url && (
+        <a className="button link-out" href={doc.url} target="_blank" rel="noreferrer noopener">
+          🔗 Ouvrir sur {siteName(doc.url) ?? 'le site'}
+        </a>
+      )}
+
+      {!isLink(doc) && (
+        <div className="viewer-body">
+          {!blob && <p className="muted">Chargement…</p>}
+          {blob && kind === 'pdf' && (
+            <Suspense fallback={<p className="muted">Chargement du lecteur PDF…</p>}>
+              <PdfViewer blob={blob} />
+            </Suspense>
+          )}
+          {url && kind === 'image' && <img className="image-preview" src={url} alt={doc.name} />}
+          {blob && kind === 'none' && (
+            <p className="muted">
+              Aperçu indisponible pour ce type de fichier. Les plans 3D (IFC, glTF, OBJ) s'affichent dans l'onglet 3D.
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="viewer-actions">
         {url && (
