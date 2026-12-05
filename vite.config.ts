@@ -31,7 +31,9 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest}'],
+        globPatterns: ['**/*.{js,mjs,css,html,ico,png,svg,webmanifest}'],
+        // Le lecteur PDF pèse plus de 1 Mo : on l'accepte dans le cache pour qu'il marche hors ligne.
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
     }),
   ],

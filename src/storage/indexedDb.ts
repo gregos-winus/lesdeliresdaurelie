@@ -1,15 +1,19 @@
 import { openDB, type IDBPDatabase } from 'idb'
-import type { Entity, NewEntity, Repository } from './types'
+import type { BlobStore, Entity, NewEntity, Repository } from './types'
 
 const DB_NAME = 'lesdeliresdaurelie'
 
 /**
- * Liste des collections (« tables ») de l'application.
+ * Collections (« tables ») de données de l'application, une par type d'élément.
  * Ajouter un nom ici et incrémenter DB_VERSION pour créer une nouvelle collection.
  */
-export const STORES = ['items'] as const
+export const STORES = ['documents'] as const
 export type StoreName = (typeof STORES)[number]
-const DB_VERSION = 1
+
+/** Collection qui contient le contenu des fichiers (PDF, images…). */
+const FILES_STORE = 'files'
+
+const DB_VERSION = 2
 
 let dbPromise: Promise<IDBPDatabase> | undefined
 
@@ -20,6 +24,9 @@ function getDb(): Promise<IDBPDatabase> {
         if (!db.objectStoreNames.contains(name)) {
           db.createObjectStore(name, { keyPath: 'id' })
         }
+      }
+      if (!db.objectStoreNames.contains(FILES_STORE)) {
+        db.createObjectStore(FILES_STORE)
       }
     },
   })
@@ -51,6 +58,22 @@ export function createIndexedDbRepository<T extends Entity>(store: StoreName): R
     },
     async remove(id) {
       await (await getDb()).delete(store, id)
+    },
+  }
+}
+
+export function createIndexedDbBlobStore(): BlobStore {
+  return {
+    async put(blob) {
+      const id = crypto.randomUUID()
+      await (await getDb()).put(FILES_STORE, blob, id)
+      return id
+    },
+    async get(id) {
+      return (await (await getDb()).get(FILES_STORE, id)) as Blob | undefined
+    },
+    async remove(id) {
+      await (await getDb()).delete(FILES_STORE, id)
     },
   }
 }

@@ -20,3 +20,10 @@ export interface Repository<T extends Entity> {
   update(id: string, changes: Partial<NewEntity<T>>): Promise<T>
   remove(id: string): Promise<void>
 }
+
+/** Stockage du contenu des fichiers. Renvoie un identifiant à conserver dans l'élément associé. */
+export interface BlobStore {
+  put(blob: Blob): Promise<string>
+  get(id: string): Promise<Blob | undefined>
+  remove(id: string): Promise<void>
+}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import DocumentsPage from './documents/DocumentsPage'
 
 function useOnline(): boolean {
   const [online, setOnline] = useState(navigator.onLine)
@@ -18,16 +19,14 @@ export default function App() {
   const online = useOnline()
 
   return (
-    <main className="app">
-      <header>
+    <div className="app">
+      <header className="app-header">
         <h1>Les délires d'Aurélie</h1>
-        <p className={online ? 'status online' : 'status offline'}>
-          {online ? 'En ligne' : 'Hors ligne'}
-        </p>
+        {!online && <span className="status offline">Hors ligne</span>}
       </header>
-      <section>
-        <p>Bienvenue ! L'application est prête à recevoir ses premières fonctionnalités.</p>
-      </section>
-    </main>
+      <main>
+        <DocumentsPage />
+      </main>
+    </div>
   )
 }
