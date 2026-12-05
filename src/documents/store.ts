@@ -1,12 +1,37 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createIndexedDbBlobStore, createIndexedDbRepository } from '../storage/indexedDb'
-import type { CategoryId, DocumentItem } from './model'
+import { previewKind, type CategoryId, type DocumentItem } from './model'
 
 const documents = createIndexedDbRepository<DocumentItem>('documents')
 const files = createIndexedDbBlobStore()
 
 export function getDocumentFile(doc: DocumentItem): Promise<Blob | undefined> {
   return files.get(doc.fileId)
+}
+
+export function listDocuments(): Promise<DocumentItem[]> {
+  return documents.list()
+}
+
+async function extractText(blob: Blob): Promise<string> {
+  try {
+    const { extractPdfText } = await import('./pdfText')
+    return await extractPdfText(blob)
+  } catch {
+    return ''
+  }
+}
+
+/** Extrait et enregistre le texte des PDF qui n'ont pas encore été analysés. Renvoie le nombre de PDF traités. */
+export async function indexMissingPdfText(): Promise<number> {
+  let count = 0
+  for (const doc of await documents.list()) {
+    if (doc.text !== undefined || previewKind(doc.mimeType, doc.name) !== 'pdf') continue
+    const blob = await files.get(doc.fileId)
+    await documents.update(doc.id, { text: blob ? await extractText(blob) : '' })
+    count++
+  }
+  return count
 }
 
 export function useDocuments() {
@@ -41,12 +66,14 @@ export function useDocuments() {
       try {
         for (const file of fileList) {
           const fileId = await files.put(file)
+          const isPdf = previewKind(file.type, file.name) === 'pdf'
           await documents.create({
             name: file.name,
             category: category(file),
             mimeType: file.type,
             size: file.size,
             fileId,
+            text: isPdf ? await extractText(file) : undefined,
           })
         }
       } catch (e) {
