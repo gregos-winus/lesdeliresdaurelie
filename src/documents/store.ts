@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createIndexedDbBlobStore, createIndexedDbRepository } from '../storage/indexedDb'
 import { classifyDocument } from './classify'
-import { previewKind, type DocumentItem } from './model'
+import { guessRoom } from '../inspirations/rooms'
+import { previewKind, type CategoryId, type DocumentItem } from './model'
 
 const documents = createIndexedDbRepository<DocumentItem>('documents')
 const files = createIndexedDbBlobStore()
 
+export type DocumentChanges = Partial<Pick<DocumentItem, 'name' | 'category' | 'notes' | 'scene' | 'room' | 'url'>>
+
 export function getDocumentFile(doc: DocumentItem): Promise<Blob | undefined> {
+  if (!doc.fileId) return Promise.resolve(undefined)
   return files.get(doc.fileId)
 }
 
@@ -63,23 +67,26 @@ export function useDocuments() {
   }, [])
 
   const add = useCallback(
-    async (fileList: File[]): Promise<DocumentItem[]> => {
+    async (fileList: File[], forced?: { category: CategoryId; room?: string; url?: string }): Promise<DocumentItem[]> => {
       const created: DocumentItem[] = []
       try {
         for (const file of fileList) {
           const isPdf = previewKind(file.type, file.name) === 'pdf'
           const text = isPdf ? await extractText(file) : undefined
-          const { category, reasons } = classifyDocument(file.name, file.type, text)
+          const auto = classifyDocument(file.name, file.type, text)
+          const category = forced?.category ?? auto.category
           const fileId = await files.put(file)
           created.push(
             await documents.create({
               name: file.name,
               category,
-              autoReasons: reasons,
+              autoReasons: forced ? undefined : auto.reasons,
               mimeType: file.type,
               size: file.size,
               fileId,
               text,
+              url: forced?.url,
+              room: forced?.room ?? (category === 'inspiration' ? guessRoom(file.name) : undefined),
             }),
           )
         }
@@ -94,8 +101,23 @@ export function useDocuments() {
     [refresh],
   )
 
+  /** Ajoute un simple lien (sans fichier), par exemple une publication Instagram. */
+  const addLink = useCallback(
+    async (link: { url: string; name: string; category: CategoryId; room?: string; notes?: string }) => {
+      const doc = await documents.create({
+        ...link,
+        mimeType: 'text/uri-list',
+        size: 0,
+        fileId: '',
+      })
+      await refresh()
+      return doc
+    },
+    [refresh],
+  )
+
   const update = useCallback(
-    async (id: string, changes: Partial<Pick<DocumentItem, 'name' | 'category' | 'notes' | 'scene'>>) => {
+    async (id: string, changes: DocumentChanges) => {
       // Une catégorie choisie à la main remplace le choix automatique.
       const patch = changes.category ? { ...changes, autoReasons: undefined } : changes
       // Affichage immédiat (cases à cocher réactives), puis enregistrement.
@@ -109,11 +131,11 @@ export function useDocuments() {
   const remove = useCallback(
     async (doc: DocumentItem) => {
       await documents.remove(doc.id)
-      await files.remove(doc.fileId)
+      if (doc.fileId) await files.remove(doc.fileId)
       await refresh()
     },
     [refresh],
   )
 
-  return { items, error, clearError: () => setError(undefined), add, update, remove }
+  return { items, error, clearError: () => setError(undefined), add, addLink, update, remove }
 }

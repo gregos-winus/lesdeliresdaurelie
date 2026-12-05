@@ -18,8 +18,8 @@ function documentEntry(d: DocumentItem): SearchEntry {
     type: 'document',
     refId: d.id,
     title: d.name,
-    subtitle: categoryLabel(d.category),
-    body: [d.notes, d.text].filter(Boolean).join('\n'),
+    subtitle: [categoryLabel(d.category), d.room].filter(Boolean).join(' · '),
+    body: [d.notes, d.url, d.text].filter(Boolean).join('\n'),
   }
 }
 

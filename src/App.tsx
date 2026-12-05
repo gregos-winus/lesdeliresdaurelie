@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import DocumentsPage from './documents/DocumentsPage'
 import EcheancierPage from './echeancier/EcheancierPage'
+import InspirationsPage, { type SharedLink } from './inspirations/InspirationsPage'
 import SearchPage from './search/SearchPage'
 
 // La 3D pèse lourd (three.js, lecteur IFC) : elle n'est chargée qu'à l'ouverture de l'onglet.
@@ -9,6 +10,7 @@ const Viewer3DPage = lazy(() => import('./viewer3d/Viewer3DPage'))
 const TABS = [
   { id: 'documents', label: 'Documents', icon: '📁' },
   { id: 'echeancier', label: 'Échéancier', icon: '📅' },
+  { id: 'inspirations', label: 'Inspirations', icon: '💡' },
   { id: '3d', label: '3D', icon: '🧊' },
   { id: 'recherche', label: 'Rechercher', icon: '🔍' },
 ] as const
@@ -67,8 +69,22 @@ function useRoute(): [Route, (route: Route, replace?: boolean) => void] {
   return [route, navigate]
 }
 
+/** Lien reçu par le menu « Partager » du téléphone (?share-url=…), lu une fois au démarrage. */
+function readSharedLink(): SharedLink | undefined {
+  const params = new URLSearchParams(window.location.search)
+  if (!params.has('share-url') && !params.has('share-text') && !params.has('share-title')) return undefined
+  const shared = {
+    url: params.get('share-url') ?? undefined,
+    title: params.get('share-title') ?? undefined,
+    text: params.get('share-text') ?? undefined,
+  }
+  history.replaceState(null, '', window.location.pathname + '#inspirations')
+  return shared
+}
+
 export default function App() {
   const online = useOnline()
+  const [shared, setShared] = useState(readSharedLink)
   const [route, navigate] = useRoute()
   const [lastQuery, setLastQuery] = useState('')
 
@@ -84,6 +100,13 @@ export default function App() {
         )}
         {route.tab === 'echeancier' && (
           <EcheancierPage openId={route.param} onOpen={(id) => navigate({ tab: 'echeancier', param: id })} />
+        )}
+        {route.tab === 'inspirations' && (
+          <InspirationsPage
+            onOpen={(id) => navigate({ tab: 'documents', param: id })}
+            shared={shared}
+            onSharedHandled={() => setShared(undefined)}
+          />
         )}
         {route.tab === '3d' && (
           <Suspense fallback={<p className="muted">Chargement de la 3D…</p>}>

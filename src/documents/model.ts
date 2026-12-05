@@ -20,8 +20,12 @@ export interface DocumentItem extends Entity {
   category: CategoryId
   mimeType: string
   size: number
-  /** Identifiant du contenu dans le BlobStore. */
+  /** Identifiant du contenu dans le BlobStore. Vide pour un simple lien (inspiration Instagram, Pinterest…). */
   fileId: string
+  /** Lien d'origine (publication Instagram, épingle Pinterest, page produit…). */
+  url?: string
+  /** Pièce de la maison concernée (inspirations déco). */
+  room?: string
   notes?: string
   /** Texte extrait du PDF, pour la recherche. Absent tant que l'extraction n'a pas été faite. */
   text?: string
@@ -39,13 +43,35 @@ export interface SceneSettings {
   widthM?: number
 }
 
+export const ROOMS = [
+  'Salon',
+  'Salle à manger',
+  'Cuisine',
+  'Chambre',
+  'Chambre enfant',
+  'Salle de bain',
+  'WC',
+  'Entrée',
+  'Bureau',
+  'Buanderie',
+  'Extérieur et jardin',
+  'Façade',
+] as const
+
+export const NO_ROOM = 'Sans pièce'
+
+export function isLink(doc: Pick<DocumentItem, 'fileId' | 'url'>): boolean {
+  return !doc.fileId && !!doc.url
+}
+
 export function categoryLabel(id: CategoryId): string {
   return CATEGORIES.find((c) => c.id === id)?.label ?? id
 }
 
-export type Preview = 'pdf' | 'image' | 'none'
+export type Preview = 'pdf' | 'image' | 'link' | 'none'
 
 export function previewKind(mimeType: string, name: string): Preview {
+  if (mimeType === 'text/uri-list') return 'link'
   if (mimeType === 'application/pdf' || name.toLowerCase().endsWith('.pdf')) return 'pdf'
   if (mimeType.startsWith('image/')) return 'image'
   return 'none'

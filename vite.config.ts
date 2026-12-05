@@ -23,6 +23,12 @@ export default defineConfig({
         display: 'standalone',
         start_url: base,
         scope: base,
+        // Sur Android, l'app installée apparaît dans le menu « Partager » (Instagram, Pinterest…).
+        share_target: {
+          action: base,
+          method: 'GET',
+          params: { title: 'share-title', text: 'share-text', url: 'share-url' },
+        },
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
