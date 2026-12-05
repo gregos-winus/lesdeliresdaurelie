@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type DragEvent } from 'react'
 import DocumentViewer from './DocumentViewer'
-import { CATEGORIES, categoryLabel, formatSize, guessCategory, previewKind, type CategoryId } from './model'
+import RenameField from './RenameField'
+import { CATEGORIES, categoryLabel, formatSize, previewKind, type CategoryId, type DocumentItem } from './model'
 import { useDocuments } from './store'
 
 type Filter = CategoryId | 'toutes'
@@ -18,6 +19,8 @@ export default function DocumentsPage({ openId, onOpen }: Props) {
   const [filter, setFilter] = useState<Filter>('toutes')
   const [search, setSearch] = useState('')
   const [dragging, setDragging] = useState(false)
+  const [renamingId, setRenamingId] = useState<string | undefined>()
+  const [imported, setImported] = useState<DocumentItem[]>([])
   const inputRef = useRef<HTMLInputElement>(null)
 
   const visible = useMemo(() => {
@@ -30,8 +33,7 @@ export default function DocumentsPage({ openId, onOpen }: Props) {
 
   const importFiles = (files: FileList | null) => {
     if (!files?.length) return
-    const fallback: CategoryId = filter === 'toutes' ? 'autres' : filter
-    void add(Array.from(files), (f) => (filter === 'toutes' ? guessCategory(f.name, fallback) : fallback))
+    void add(Array.from(files)).then(setImported)
   }
 
   const onDrop = (e: DragEvent) => {
@@ -89,6 +91,37 @@ export default function DocumentsPage({ openId, onOpen }: Props) {
         </p>
       )}
 
+      {imported.length > 0 && (
+        <div className="card import-notice" role="status">
+          <div className="import-notice-header">
+            <strong>
+              {imported.length === 1 ? 'Fichier rangé' : `${imported.length} fichiers rangés`} automatiquement
+            </strong>
+            <button onClick={() => setImported([])} aria-label="Fermer">
+              ✕
+            </button>
+          </div>
+          <ul>
+            {imported.map((d) => {
+              const current = items?.find((i) => i.id === d.id)
+              if (!current) return null
+              return (
+                <li key={d.id}>
+                  <button className="link" onClick={() => onOpen(d.id)}>
+                    {current.name}
+                  </button>{' '}
+                  → <strong>{categoryLabel(current.category)}</strong>
+                  {current.autoReasons?.length ? (
+                    <span className="muted"> (mots repérés : {current.autoReasons.join(', ')})</span>
+                  ) : null}
+                </li>
+              )
+            })}
+          </ul>
+          <p className="muted">Pour corriger, ouvrez le fichier et changez sa catégorie.</p>
+        </div>
+      )}
+
       <input
         className="search"
         type="search"
@@ -127,18 +160,38 @@ export default function DocumentsPage({ openId, onOpen }: Props) {
         <ul className="doc-list">
           {visible.map((d) => (
             <li key={d.id}>
-              <button className="doc-row" onClick={() => onOpen(d.id)}>
-                <span className="doc-icon" aria-hidden>
-                  {ICONS[previewKind(d.mimeType, d.name)]}
-                </span>
-                <span className="doc-text">
-                  <span className="doc-name">{d.name}</span>
-                  <span className="muted">
-                    {categoryLabel(d.category)} · {formatSize(d.size)} ·{' '}
-                    {new Date(d.createdAt).toLocaleDateString('fr-FR')}
-                  </span>
-                </span>
-              </button>
+              {renamingId === d.id ? (
+                <div className="doc-row renaming">
+                  <RenameField
+                    name={d.name}
+                    onRename={(name) => void update(d.id, { name })}
+                    onDone={() => setRenamingId(undefined)}
+                  />
+                </div>
+              ) : (
+                <div className="doc-row-wrap">
+                  <button className="doc-row" onClick={() => onOpen(d.id)}>
+                    <span className="doc-icon" aria-hidden>
+                      {ICONS[previewKind(d.mimeType, d.name)]}
+                    </span>
+                    <span className="doc-text">
+                      <span className="doc-name">{d.name}</span>
+                      <span className="muted">
+                        {categoryLabel(d.category)} · {formatSize(d.size)} ·{' '}
+                        {new Date(d.createdAt).toLocaleDateString('fr-FR')}
+                      </span>
+                    </span>
+                  </button>
+                  <button
+                    className="icon-button"
+                    aria-label={`Renommer ${d.name}`}
+                    title="Renommer"
+                    onClick={() => setRenamingId(d.id)}
+                  >
+                    ✏️
+                  </button>
+                </div>
+              )}
             </li>
           ))}
         </ul>

@@ -5,8 +5,11 @@ export const CATEGORIES = [
   { id: 'plans3d', label: 'Plans 3D' },
   { id: 'cuisine', label: 'Cuisine' },
   { id: 'terrain', label: 'Terrain' },
-  { id: 'devis', label: 'Devis' },
+  { id: 'devis', label: 'Devis et factures' },
+  { id: 'echeancier', label: 'Appels de fonds et échéanciers' },
   { id: 'contrats', label: 'Contrats et administratif' },
+  { id: 'photos', label: 'Photos de chantier' },
+  { id: 'inspiration', label: 'Inspirations déco' },
   { id: 'autres', label: 'Autres' },
 ] as const
 
@@ -22,6 +25,8 @@ export interface DocumentItem extends Entity {
   notes?: string
   /** Texte extrait du PDF, pour la recherche. Absent tant que l'extraction n'a pas été faite. */
   text?: string
+  /** Pourquoi l'app a choisi la catégorie à l'import (mots repérés). Effacé si la catégorie est changée à la main. */
+  autoReasons?: string[]
 }
 
 export function categoryLabel(id: CategoryId): string {
@@ -36,16 +41,21 @@ export function previewKind(mimeType: string, name: string): Preview {
   return 'none'
 }
 
-/** Devine une catégorie à partir du nom du fichier, sinon renvoie la catégorie par défaut. */
-export function guessCategory(name: string, fallback: CategoryId): CategoryId {
-  const n = name.toLowerCase()
-  if (/\.(ifc|gltf|glb|obj|skp|3ds|fbx|dae|stl)$/.test(n)) return 'plans3d'
-  if (/devis|facture/.test(n)) return 'devis'
-  if (/cuisin/.test(n)) return 'cuisine'
-  if (/cadastr|bornage|terrain|parcelle/.test(n)) return 'terrain'
-  if (/contrat|ccmi|permis|notaire|assurance/.test(n)) return 'contrats'
-  if (/plan|fa[cç]ade|coupe|masse/.test(n)) return 'plans'
-  return fallback
+/** Extension du fichier, point compris (« .pdf »), ou chaîne vide. */
+export function extensionOf(name: string): string {
+  const m = /\.[a-z0-9]{1,5}$/i.exec(name)
+  return m ? m[0] : ''
+}
+
+/**
+ * Nouveau nom saisi par l'utilisateur. On garde l'extension d'origine si elle a été effacée,
+ * pour que le fichier reste lisible une fois téléchargé. Renvoie undefined si le nom est vide.
+ */
+export function renamed(oldName: string, input: string): string | undefined {
+  const name = input.trim().replace(/[\\/:*?"<>|]+/g, '-')
+  if (!name) return undefined
+  const ext = extensionOf(oldName)
+  return ext && !name.toLowerCase().endsWith(ext.toLowerCase()) ? name + ext : name
 }
 
 export function formatSize(bytes: number): string {
