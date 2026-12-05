@@ -7,13 +7,13 @@ const DB_NAME = 'lesdeliresdaurelie'
  * Collections (« tables ») de données de l'application, une par type d'élément.
  * Ajouter un nom ici et incrémenter DB_VERSION pour créer une nouvelle collection.
  */
-export const STORES = ['documents'] as const
+export const STORES = ['documents', 'echeances'] as const
 export type StoreName = (typeof STORES)[number]
 
 /** Collection qui contient le contenu des fichiers (PDF, images…). */
 const FILES_STORE = 'files'
 
-const DB_VERSION = 2
+const DB_VERSION = 3
 
 let dbPromise: Promise<IDBPDatabase> | undefined
 
