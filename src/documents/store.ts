@@ -95,9 +95,12 @@ export function useDocuments() {
   )
 
   const update = useCallback(
-    async (id: string, changes: Partial<Pick<DocumentItem, 'name' | 'category' | 'notes'>>) => {
+    async (id: string, changes: Partial<Pick<DocumentItem, 'name' | 'category' | 'notes' | 'scene'>>) => {
       // Une catégorie choisie à la main remplace le choix automatique.
-      await documents.update(id, changes.category ? { ...changes, autoReasons: undefined } : changes)
+      const patch = changes.category ? { ...changes, autoReasons: undefined } : changes
+      // Affichage immédiat (cases à cocher réactives), puis enregistrement.
+      setItems((prev) => prev?.map((d) => (d.id === id ? { ...d, ...patch } : d)))
+      await documents.update(id, patch)
       await refresh()
     },
     [refresh],
