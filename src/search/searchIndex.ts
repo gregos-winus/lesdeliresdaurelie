@@ -1,4 +1,7 @@
 import MiniSearch, { type SearchResult } from 'minisearch'
+import { normalize, normalizeChar } from '../text/normalize'
+
+export { normalize }
 
 export type ResultType = 'document' | 'echeance'
 
@@ -29,20 +32,6 @@ export interface Segment {
 const STOPWORDS = new Set([
   'a', 'au', 'aux', 'de', 'des', 'du', 'd', 'en', 'et', 'l', 'la', 'le', 'les', 'un', 'une', 'pour', 'par', 'sur', 'dans',
 ])
-
-/** Met en minuscules et retire les accents, caractère par caractère. */
-function normalizeChar(c: string): string {
-  return c
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace('œ', 'oe')
-    .replace('æ', 'ae')
-}
-
-export function normalize(text: string): string {
-  return Array.from(text, normalizeChar).join('')
-}
 
 function processTerm(term: string): string | null {
   const t = normalize(term)

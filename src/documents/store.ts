@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createIndexedDbBlobStore, createIndexedDbRepository } from '../storage/indexedDb'
-import { previewKind, type CategoryId, type DocumentItem } from './model'
+import { classifyDocument } from './classify'
+import { previewKind, type DocumentItem } from './model'
 
 const documents = createIndexedDbRepository<DocumentItem>('documents')
 const files = createIndexedDbBlobStore()
@@ -62,19 +63,25 @@ export function useDocuments() {
   }, [])
 
   const add = useCallback(
-    async (fileList: File[], category: (file: File) => CategoryId) => {
+    async (fileList: File[]): Promise<DocumentItem[]> => {
+      const created: DocumentItem[] = []
       try {
         for (const file of fileList) {
-          const fileId = await files.put(file)
           const isPdf = previewKind(file.type, file.name) === 'pdf'
-          await documents.create({
-            name: file.name,
-            category: category(file),
-            mimeType: file.type,
-            size: file.size,
-            fileId,
-            text: isPdf ? await extractText(file) : undefined,
-          })
+          const text = isPdf ? await extractText(file) : undefined
+          const { category, reasons } = classifyDocument(file.name, file.type, text)
+          const fileId = await files.put(file)
+          created.push(
+            await documents.create({
+              name: file.name,
+              category,
+              autoReasons: reasons,
+              mimeType: file.type,
+              size: file.size,
+              fileId,
+              text,
+            }),
+          )
         }
       } catch (e) {
         setError(
@@ -82,13 +89,15 @@ export function useDocuments() {
         )
       }
       await refresh()
+      return created
     },
     [refresh],
   )
 
   const update = useCallback(
     async (id: string, changes: Partial<Pick<DocumentItem, 'name' | 'category' | 'notes'>>) => {
-      await documents.update(id, changes)
+      // Une catégorie choisie à la main remplace le choix automatique.
+      await documents.update(id, changes.category ? { ...changes, autoReasons: undefined } : changes)
       await refresh()
     },
     [refresh],

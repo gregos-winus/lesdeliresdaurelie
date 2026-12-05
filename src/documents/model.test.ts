@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatSize, guessCategory, previewKind } from './model'
+import { formatSize, previewKind, renamed } from './model'
 
 describe('documents', () => {
   it('reconnaît les PDF et les images', () => {
@@ -9,17 +9,23 @@ describe('documents', () => {
     expect(previewKind('application/zip', 'a.zip')).toBe('none')
   })
 
-  it('devine la catégorie à partir du nom', () => {
-    expect(guessCategory('maison.ifc', 'autres')).toBe('plans3d')
-    expect(guessCategory('Devis plomberie.pdf', 'autres')).toBe('devis')
-    expect(guessCategory('Implantation cuisine.pdf', 'autres')).toBe('cuisine')
-    expect(guessCategory('plan de masse.pdf', 'autres')).toBe('plans')
-    expect(guessCategory('IMG_1234.jpg', 'autres')).toBe('autres')
-  })
-
   it('affiche les tailles en français', () => {
     expect(formatSize(500)).toBe('500 o')
     expect(formatSize(2048)).toBe('2 Ko')
     expect(formatSize(3.5 * 1024 * 1024)).toBe('3,5 Mo')
+  })
+})
+
+describe('renommage', () => {
+  it('garde l’extension d’origine', () => {
+    expect(renamed('scan_0042.pdf', 'Devis plomberie Martin')).toBe('Devis plomberie Martin.pdf')
+    expect(renamed('scan_0042.pdf', 'Devis.pdf')).toBe('Devis.pdf')
+    expect(renamed('IMG_1.JPG', 'Salon')).toBe('Salon.JPG')
+    expect(renamed('notes', 'Mes notes')).toBe('Mes notes')
+  })
+
+  it('refuse un nom vide et nettoie les caractères interdits', () => {
+    expect(renamed('a.pdf', '   ')).toBeUndefined()
+    expect(renamed('a.pdf', 'Plan 1/2')).toBe('Plan 1-2.pdf')
   })
 })

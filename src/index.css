@@ -207,21 +207,15 @@ h2 {
   align-items: center;
 }
 
+.viewer-header {
+  flex-wrap: wrap;
+}
+
 .viewer-title {
   flex: 1;
   min-width: 0;
-  font-weight: 600;
   font-size: 1.05rem;
-  border: 1px solid transparent;
-  background: transparent;
-  padding: 0.35rem 0.5rem;
-  border-radius: 0.5rem;
-}
-
-.viewer-title:hover,
-.viewer-title:focus {
-  border-color: var(--color-border);
-  background: var(--color-surface);
+  overflow-wrap: anywhere;
 }
 
 .viewer-meta {
@@ -541,4 +535,81 @@ h2 {
   background: #ffe08a;
   border-radius: 0.2rem;
   padding: 0 0.1rem;
+}
+
+/* Renommage et rangement automatique */
+
+.rename {
+  display: flex;
+  gap: 0.4rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.rename input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--color-primary);
+  border-radius: 0.5rem;
+}
+
+.doc-row-wrap {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.doc-row-wrap .doc-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.doc-row.renaming {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+}
+
+.icon-button {
+  flex: none;
+  padding: 0 0.7rem;
+}
+
+.import-notice {
+  background: #f1f8e9;
+  border-color: #c5e1a5;
+}
+
+.import-notice-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.import-notice-header button {
+  border: none;
+  background: none;
+}
+
+.import-notice ul {
+  margin: 0.5rem 0;
+  padding-left: 1.1rem;
+}
+
+.import-notice li {
+  margin-bottom: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.import-notice p {
+  margin: 0;
+}
+
+button.link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-align: left;
 }

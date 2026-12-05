@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
+import RenameField from './RenameField'
 import { CATEGORIES, formatSize, previewKind, type CategoryId, type DocumentItem } from './model'
 import { getDocumentFile } from './store'
 
@@ -15,6 +16,7 @@ export default function DocumentViewer({ doc, onClose, onUpdate, onRemove }: Pro
   const [blob, setBlob] = useState<Blob | undefined>()
   const [url, setUrl] = useState<string | undefined>()
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [renaming, setRenaming] = useState(false)
   const kind = previewKind(doc.mimeType, doc.name)
 
   useEffect(() => {
@@ -36,15 +38,14 @@ export default function DocumentViewer({ doc, onClose, onUpdate, onRemove }: Pro
     <div className="viewer">
       <div className="viewer-header">
         <button onClick={onClose}>‹ Retour</button>
-        <input
-          className="viewer-title"
-          defaultValue={doc.name}
-          aria-label="Nom du document"
-          onBlur={(e) => {
-            const name = e.target.value.trim()
-            if (name && name !== doc.name) onUpdate({ name })
-          }}
-        />
+        {renaming ? (
+          <RenameField name={doc.name} onRename={(name) => onUpdate({ name })} onDone={() => setRenaming(false)} />
+        ) : (
+          <>
+            <h2 className="viewer-title">{doc.name}</h2>
+            <button onClick={() => setRenaming(true)}>✏️ Renommer</button>
+          </>
+        )}
       </div>
 
       <div className="viewer-meta">
@@ -58,6 +59,11 @@ export default function DocumentViewer({ doc, onClose, onUpdate, onRemove }: Pro
             ))}
           </select>
         </label>
+        {doc.autoReasons && (
+          <span className="muted">
+            Rangé automatiquement{doc.autoReasons.length ? ` (${doc.autoReasons.join(', ')})` : ''}
+          </span>
+        )}
         <span className="muted">
           {formatSize(doc.size)} · ajouté le {new Date(doc.createdAt).toLocaleDateString('fr-FR')}
         </span>
