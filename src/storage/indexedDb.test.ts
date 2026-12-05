@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
-import { createIndexedDbRepository } from './indexedDb'
+import { createIndexedDbBlobStore, createIndexedDbRepository } from './indexedDb'
 import type { Entity } from './types'
 
 interface Item extends Entity {
@@ -8,7 +8,7 @@ interface Item extends Entity {
 }
 
 describe('createIndexedDbRepository', () => {
-  const repo = createIndexedDbRepository<Item>('items')
+  const repo = createIndexedDbRepository<Item>('documents')
 
   it('crée, lit, modifie et supprime un élément', async () => {
     const created = await repo.create({ label: 'premier' })
@@ -27,5 +27,18 @@ describe('createIndexedDbRepository', () => {
 
   it("refuse de modifier un élément qui n'existe pas", async () => {
     await expect(repo.update('inconnu', { label: 'x' })).rejects.toThrow()
+  })
+})
+
+describe('createIndexedDbBlobStore', () => {
+  const files = createIndexedDbBlobStore()
+
+  it('enregistre, relit et supprime un fichier', async () => {
+    const id = await files.put(new Blob(['bonjour'], { type: 'text/plain' }))
+    const blob = await files.get(id)
+    expect(blob).toBeDefined()
+    expect(blob!.size).toBe(7)
+    await files.remove(id)
+    expect(await files.get(id)).toBeUndefined()
   })
 })

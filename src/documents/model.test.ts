@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest'
+import { formatSize, guessCategory, previewKind } from './model'
+
+describe('documents', () => {
+  it('reconnaît les PDF et les images', () => {
+    expect(previewKind('application/pdf', 'a.pdf')).toBe('pdf')
+    expect(previewKind('', 'Plan RDC.PDF')).toBe('pdf')
+    expect(previewKind('image/jpeg', 'a.jpg')).toBe('image')
+    expect(previewKind('application/zip', 'a.zip')).toBe('none')
+  })
+
+  it('devine la catégorie à partir du nom', () => {
+    expect(guessCategory('maison.ifc', 'autres')).toBe('plans3d')
+    expect(guessCategory('Devis plomberie.pdf', 'autres')).toBe('devis')
+    expect(guessCategory('Implantation cuisine.pdf', 'autres')).toBe('cuisine')
+    expect(guessCategory('plan de masse.pdf', 'autres')).toBe('plans')
+    expect(guessCategory('IMG_1234.jpg', 'autres')).toBe('autres')
+  })
+
+  it('affiche les tailles en français', () => {
+    expect(formatSize(500)).toBe('500 o')
+    expect(formatSize(2048)).toBe('2 Ko')
+    expect(formatSize(3.5 * 1024 * 1024)).toBe('3,5 Mo')
+  })
+})
