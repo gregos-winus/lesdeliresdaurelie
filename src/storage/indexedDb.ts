@@ -1,0 +1,63 @@
+import { openDB, type IDBPDatabase } from 'idb'
+import type { Entity, NewEntity, Repository } from './types'
+
+const DB_NAME = 'lesdeliresdaurelie'
+
+/**
+ * Liste des collections (« tables ») de l'application.
+ * Ajouter un nom ici et incrémenter DB_VERSION pour créer une nouvelle collection.
+ */
+export const STORES = ['items'] as const
+export type StoreName = (typeof STORES)[number]
+const DB_VERSION = 1
+
+let dbPromise: Promise<IDBPDatabase> | undefined
+
+function getDb(): Promise<IDBPDatabase> {
+  dbPromise ??= openDB(DB_NAME, DB_VERSION, {
+    upgrade(db) {
+      for (const name of STORES) {
+        if (!db.objectStoreNames.contains(name)) {
+          db.createObjectStore(name, { keyPath: 'id' })
+        }
+      }
+    },
+  })
+  return dbPromise
+}
+
+export function createIndexedDbRepository<T extends Entity>(store: StoreName): Repository<T> {
+  return {
+    async list() {
+      const all = (await (await getDb()).getAll(store)) as T[]
+      return all.sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    },
+    async get(id) {
+      return (await (await getDb()).get(store, id)) as T | undefined
+    },
+    async create(data: NewEntity<T>) {
+      const now = new Date().toISOString()
+      const entity = { ...data, id: crypto.randomUUID(), createdAt: now, updatedAt: now } as T
+      await (await getDb()).put(store, entity)
+      return entity
+    },
+    async update(id, changes) {
+      const db = await getDb()
+      const existing = (await db.get(store, id)) as T | undefined
+      if (!existing) throw new Error(`Élément introuvable : ${id}`)
+      const updated = { ...existing, ...changes, id, updatedAt: new Date().toISOString() } as T
+      await db.put(store, updated)
+      return updated
+    },
+    async remove(id) {
+      await (await getDb()).delete(store, id)
+    },
+  }
+}
+
+/** Demande au navigateur de ne pas effacer les données en cas de manque de place. */
+export async function requestPersistentStorage(): Promise<boolean> {
+  if (!navigator.storage?.persist) return false
+  if (await navigator.storage.persisted()) return true
+  return navigator.storage.persist()
+}
