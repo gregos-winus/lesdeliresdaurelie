@@ -165,6 +165,7 @@ h2 {
   padding: 0;
   margin: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
 }
 
@@ -277,4 +278,244 @@ h2 {
 
 .pdf-scroll canvas {
   display: block;
+}
+
+/* Navigation */
+
+.app {
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  gap: 0.25rem;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom));
+}
+
+.tabbar button {
+  flex: 0 1 9rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  border: none;
+  background: none;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+
+.tabbar button span {
+  font-size: 1.3rem;
+}
+
+.tabbar button.active {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+/* Cartes et formulaires */
+
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  padding: 0.9rem;
+  margin-bottom: 0.75rem;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.form h3 {
+  margin: 0;
+}
+
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+  flex: 1;
+}
+
+.form input,
+.form select,
+.form textarea {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: #fff;
+  min-width: 0;
+}
+
+.form textarea {
+  min-height: 4rem;
+  resize: vertical;
+}
+
+.form .row {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.field-error {
+  color: var(--color-danger);
+  font-size: 0.85rem;
+  margin: -0.4rem 0 0;
+}
+
+.form-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.form-actions .spacer {
+  flex: 1;
+}
+
+.segmented {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.segmented button {
+  flex: 1;
+  font-size: 0.85rem;
+}
+
+.segmented button.active {
+  background: var(--color-primary-light);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+/* Échéancier */
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.summary div {
+  display: flex;
+  flex-direction: column;
+}
+
+.summary strong {
+  font-size: 1rem;
+}
+
+.summary .ok {
+  color: #1b5e20;
+}
+
+.summary .progress {
+  grid-column: 1 / -1;
+  height: 0.5rem;
+  background: var(--color-primary-light);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.summary .progress span {
+  display: block;
+  height: 100%;
+  background: #2e7d32;
+}
+
+.summary .late-note {
+  grid-column: 1 / -1;
+}
+
+.late-note {
+  color: var(--color-danger);
+  font-size: 0.9rem;
+  margin: 0 0 0.5rem;
+}
+
+.chip.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1px solid var(--color-border);
+  padding: 0.45rem 0.8rem;
+  cursor: pointer;
+}
+
+.month h3 {
+  font-size: 0.95rem;
+  color: var(--color-muted);
+  margin: 1rem 0 0.4rem;
+}
+
+.echeance-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.7rem;
+}
+
+.echeance-row.late {
+  border-color: var(--color-danger);
+}
+
+.echeance-row.late .muted {
+  color: var(--color-danger);
+}
+
+.echeance-row.done .doc-name {
+  text-decoration: line-through;
+  color: var(--color-muted);
+}
+
+.echeance-row .check {
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--color-border);
+  color: #fff;
+  font-weight: bold;
+}
+
+.echeance-row.done .check {
+  background: #2e7d32;
+  border-color: #2e7d32;
+}
+
+.echeance-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  border: none;
+  background: none;
+  padding: 0.2rem 0;
+}
+
+.echeance-main .doc-name {
+  max-width: 100%;
+}
+
+.amount {
+  font-weight: 600;
+  white-space: nowrap;
 }
