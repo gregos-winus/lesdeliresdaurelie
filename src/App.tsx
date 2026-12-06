@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import DocumentsPage from './documents/DocumentsPage'
 import EcheancierPage from './echeancier/EcheancierPage'
 import InspirationsPage, { type SharedLink } from './inspirations/InspirationsPage'
@@ -82,6 +82,71 @@ function readSharedLink(): SharedLink | undefined {
   return shared
 }
 
+/** Menu déroulant des onglets, en haut à gauche. Se ferme au choix d'un onglet, avec Échap ou en cliquant ailleurs. */
+function TabMenu({ current, onSelect }: { current: TabId; onSelect(id: TabId): void }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  const active = TABS.find((t) => t.id === current) ?? TABS[0]
+
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  return (
+    <div className="tab-menu" ref={ref}>
+      <button
+        className="tab-menu-button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`Menu, onglet actuel : ${active.label}`}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span className="burger" aria-hidden>
+          ☰
+        </span>
+        <span aria-hidden>{active.icon}</span>
+        <span className="tab-menu-label">{active.label}</span>
+        <span className="caret" aria-hidden>
+          ▾
+        </span>
+      </button>
+      {open && (
+        <ul className="tab-menu-list" role="menu">
+          {TABS.map((t) => (
+            <li key={t.id} role="none">
+              <button
+                role="menuitem"
+                className={t.id === current ? 'active' : ''}
+                aria-current={t.id === current ? 'page' : undefined}
+                autoFocus={t.id === current}
+                onClick={() => {
+                  setOpen(false)
+                  onSelect(t.id)
+                }}
+              >
+                <span aria-hidden>{t.icon}</span>
+                {t.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 export default function App() {
   const online = useOnline()
   const [shared, setShared] = useState(readSharedLink)
@@ -91,6 +156,10 @@ export default function App() {
   return (
     <div className="app">
       <header className="app-header">
+        <TabMenu
+          current={route.tab}
+          onSelect={(id) => navigate({ tab: id, param: id === 'recherche' ? lastQuery || undefined : undefined })}
+        />
         <h1>Les délires d'Aurélie</h1>
         {!online && <span className="status offline">Hors ligne</span>}
       </header>
@@ -124,19 +193,6 @@ export default function App() {
           />
         )}
       </main>
-      <nav className="tabbar">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            className={route.tab === t.id ? 'active' : ''}
-            aria-current={route.tab === t.id ? 'page' : undefined}
-            onClick={() => navigate({ tab: t.id, param: t.id === 'recherche' ? lastQuery || undefined : undefined })}
-          >
-            <span aria-hidden>{t.icon}</span>
-            {t.label}
-          </button>
-        ))}
-      </nav>
     </div>
   )
 }
