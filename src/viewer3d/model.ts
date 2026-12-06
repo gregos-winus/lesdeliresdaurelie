@@ -1,4 +1,4 @@
-import { previewKind, type DocumentItem, type SceneSettings } from '../documents/model'
+import { isPlan, previewKind, type DocumentItem, type SceneSettings } from '../documents/model'
 
 /**
  * Comment un document entre dans la visualisation 3D :
@@ -6,18 +6,21 @@ import { previewKind, type DocumentItem, type SceneSettings } from '../documents
  * - plan2d : plan PDF ou image posé au sol, à l'échelle réglée par l'utilisateur ;
  * - unsupported : format 3D que le navigateur ne sait pas lire (à exporter en IFC, glTF ou OBJ).
  */
-export type LayerKind = 'ifc' | 'gltf' | 'obj' | 'plan2d' | 'unsupported'
+export type LayerKind = 'ifc' | 'gltf' | 'obj' | 'plan2d' | 'unsupported' | 'external' | 'file'
 
+/**
+ * Pour un plan : comment il apparaît dans la vue 3D. external = lien vers une visite 3D en ligne,
+ * file = plan sans aperçu possible (archive…), listé mais pas affiché en 3D.
+ */
 export function layerKind(doc: Pick<DocumentItem, 'name' | 'mimeType' | 'category'>): LayerKind | undefined {
+  if (doc.mimeType === 'text/uri-list') return isPlan(doc) ? 'external' : undefined
   const ext = /\.([a-z0-9]+)$/i.exec(doc.name)?.[1]?.toLowerCase()
   if (ext === 'ifc') return 'ifc'
   if (ext === 'glb' || ext === 'gltf') return 'gltf'
   if (ext === 'obj') return 'obj'
   if (ext && ['skp', '3ds', 'fbx', 'dae', 'stl', 'rvt', '3dm', 'dwg', 'dxf'].includes(ext)) return 'unsupported'
-  if ((doc.category === 'plans' || doc.category === 'terrain') && previewKind(doc.mimeType, doc.name) !== 'none') {
-    return 'plan2d'
-  }
-  return undefined
+  if (!isPlan(doc)) return undefined
+  return previewKind(doc.mimeType, doc.name) === 'none' ? 'file' : 'plan2d'
 }
 
 export const DEFAULT_PLAN_WIDTH_M = 15

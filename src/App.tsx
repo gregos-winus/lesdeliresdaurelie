@@ -1,17 +1,17 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import DocumentsPage from './documents/DocumentsPage'
 import EcheancierPage from './echeancier/EcheancierPage'
 import InspirationsPage, { type SharedLink } from './inspirations/InspirationsPage'
 import SearchPage from './search/SearchPage'
 
 // La 3D pèse lourd (three.js, lecteur IFC) : elle n'est chargée qu'à l'ouverture de l'onglet.
-const Viewer3DPage = lazy(() => import('./viewer3d/Viewer3DPage'))
+const PlansPage = lazy(() => import('./viewer3d/PlansPage'))
 
 const TABS = [
   { id: 'documents', label: 'Documents', icon: '📁' },
   { id: 'echeancier', label: 'Échéancier', icon: '📅' },
   { id: 'inspirations', label: 'Inspirations', icon: '💡' },
-  { id: '3d', label: '3D', icon: '🧊' },
+  { id: 'plans', label: 'Plans 2D et 3D', icon: '📐' },
   { id: 'recherche', label: 'Rechercher', icon: '🔍' },
 ] as const
 
@@ -38,7 +38,9 @@ function useOnline(): boolean {
 }
 
 function parseHash(): Route {
-  const [tab, ...rest] = window.location.hash.slice(1).split('/')
+  const [hashTab, ...rest] = window.location.hash.slice(1).split('/')
+  // Ancienne adresse de l'onglet 3D, devenu l'onglet Plans.
+  const tab = hashTab === '3d' ? 'plans' : hashTab
   const param = rest.length ? decodeURIComponent(rest.join('/')) : undefined
   return TABS.some((t) => t.id === tab) ? { tab: tab as TabId, param } : { tab: 'documents' }
 }
@@ -82,6 +84,71 @@ function readSharedLink(): SharedLink | undefined {
   return shared
 }
 
+/** Menu déroulant des onglets, en haut à gauche. Se ferme au choix d'un onglet, avec Échap ou en cliquant ailleurs. */
+function TabMenu({ current, onSelect }: { current: TabId; onSelect(id: TabId): void }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  const active = TABS.find((t) => t.id === current) ?? TABS[0]
+
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  return (
+    <div className="tab-menu" ref={ref}>
+      <button
+        className="tab-menu-button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`Menu, onglet actuel : ${active.label}`}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span className="burger" aria-hidden>
+          ☰
+        </span>
+        <span aria-hidden>{active.icon}</span>
+        <span className="tab-menu-label">{active.label}</span>
+        <span className="caret" aria-hidden>
+          ▾
+        </span>
+      </button>
+      {open && (
+        <ul className="tab-menu-list" role="menu">
+          {TABS.map((t) => (
+            <li key={t.id} role="none">
+              <button
+                role="menuitem"
+                className={t.id === current ? 'active' : ''}
+                aria-current={t.id === current ? 'page' : undefined}
+                autoFocus={t.id === current}
+                onClick={() => {
+                  setOpen(false)
+                  onSelect(t.id)
+                }}
+              >
+                <span aria-hidden>{t.icon}</span>
+                {t.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 export default function App() {
   const online = useOnline()
   const [shared, setShared] = useState(readSharedLink)
@@ -91,6 +158,10 @@ export default function App() {
   return (
     <div className="app">
       <header className="app-header">
+        <TabMenu
+          current={route.tab}
+          onSelect={(id) => navigate({ tab: id, param: id === 'recherche' ? lastQuery || undefined : undefined })}
+        />
         <h1>Les délires d'Aurélie</h1>
         {!online && <span className="status offline">Hors ligne</span>}
       </header>
@@ -108,9 +179,9 @@ export default function App() {
             onSharedHandled={() => setShared(undefined)}
           />
         )}
-        {route.tab === '3d' && (
-          <Suspense fallback={<p className="muted">Chargement de la 3D…</p>}>
-            <Viewer3DPage />
+        {route.tab === 'plans' && (
+          <Suspense fallback={<p className="muted">Chargement des plans…</p>}>
+            <PlansPage openId={route.param} onOpen={(id) => navigate({ tab: 'plans', param: id })} />
           </Suspense>
         )}
         {route.tab === 'recherche' && (
@@ -120,23 +191,12 @@ export default function App() {
               setLastQuery(q)
               navigate({ tab: 'recherche', param: q || undefined }, true)
             }}
-            onOpen={(type, id) => navigate({ tab: type === 'document' ? 'documents' : 'echeancier', param: id })}
+            onOpen={(type, id) =>
+              navigate({ tab: type === 'plan' ? 'plans' : type === 'document' ? 'documents' : 'echeancier', param: id })
+            }
           />
         )}
       </main>
-      <nav className="tabbar">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            className={route.tab === t.id ? 'active' : ''}
-            aria-current={route.tab === t.id ? 'page' : undefined}
-            onClick={() => navigate({ tab: t.id, param: t.id === 'recherche' ? lastQuery || undefined : undefined })}
-          >
-            <span aria-hidden>{t.icon}</span>
-            {t.label}
-          </button>
-        ))}
-      </nav>
     </div>
   )
 }
