@@ -56,3 +56,41 @@ describe('rangement automatique', () => {
     expect(classifyDocument('Devis plomberie.pdf', 'application/pdf').reasons).toContain('devis')
   })
 })
+
+describe('reconnaissance des plans', () => {
+  const plan =
+    'PLAN DU REZ-DE-CHAUSSÉE — Séjour 32,5 m² Cuisine 12 m² Chambre 1 11,2 m² SdB 5 m² WC 1,5 m² Dgt Garage 18 m²'
+
+  it('reconnaît un plan à son contenu même avec un nom quelconque', () => {
+    const c = classifyDocument('Maison Dupont.pdf', 'application/pdf', plan)
+    expect(c.category).toBe('plans')
+    expect(c.reasons[0]).toMatch(/surfaces en m²/)
+  })
+
+  it('ne confond pas un devis qui cite des surfaces avec un plan', () => {
+    expect(
+      cat(
+        'scan.pdf',
+        'application/pdf',
+        'DEVIS n°12 Carrelage séjour 45 m² chambre 12 m² cuisine 10 m² Total HT Total TTC Bon pour accord',
+      ),
+    ).toBe('devis')
+  })
+
+  it('reconnaît une photo de plan dessiné', () => {
+    expect(classifyDocument('IMG_2041.jpg', 'image/jpeg', '', { drawing: true, landscape: true }).category).toBe(
+      'plans',
+    )
+    // Une page blanche en portrait sans texte peut être n'importe quel document.
+    expect(classifyDocument('IMG_2042.jpg', 'image/jpeg', '', { drawing: true, landscape: false }).category).toBe(
+      'photos',
+    )
+    expect(classifyDocument('IMG_2043.jpg', 'image/jpeg', '', { drawing: false }).category).toBe('photos')
+  })
+
+  it('lit le texte d’une photo de plan', () => {
+    expect(
+      classifyDocument('IMG_2044.jpg', 'image/jpeg', 'Chambre 2 Séjour Cuisine SdB Dgt', { drawing: true }).category,
+    ).toBe('plans')
+  })
+})

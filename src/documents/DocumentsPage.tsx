@@ -11,7 +11,7 @@ import {
   type CategoryId,
   type DocumentItem,
 } from './model'
-import { useDocuments } from './store'
+import { isAnalyzing, useDocuments } from './store'
 
 type Filter = CategoryId | 'toutes'
 
@@ -120,18 +120,38 @@ export default function DocumentsPage({ openId, onOpen }: Props) {
                   <button className="link" onClick={() => onOpen(d.id)}>
                     {current.name}
                   </button>{' '}
-                  → <strong>{categoryLabel(current.category)}</strong>
+                  →{' '}
+                  <select
+                    className="inline-select"
+                    aria-label={`Catégorie de ${current.name}`}
+                    value={current.category}
+                    onChange={(e) => void update(current.id, { category: e.target.value as CategoryId })}
+                  >
+                    {CATEGORIES.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
                   {tabOf(current) !== 'documents' && (
-                    <span className="muted"> (onglet {tabOf(current) === 'plans' ? 'Plans' : 'Inspirations'})</span>
+                    <span className="muted">
+                      {' '}
+                      (onglet {tabOf(current) === 'plans' ? 'Plans 2D et 3D' : 'Inspirations'})
+                    </span>
                   )}
-                  {current.autoReasons?.length ? (
-                    <span className="muted"> (mots repérés : {current.autoReasons.join(', ')})</span>
+                  {isAnalyzing(current.id) ? (
+                    <span className="muted"> · lecture du contenu…</span>
+                  ) : current.autoReasons?.length ? (
+                    <span className="muted"> (indices : {current.autoReasons.join(', ')})</span>
                   ) : null}
                 </li>
               )
             })}
           </ul>
-          <p className="muted">Pour corriger, ouvrez le fichier et changez sa catégorie.</p>
+          <p className="muted">
+            L'app lit le contenu des fichiers (texte des PDF, scans et photos de documents) et peut les ranger à
+            nouveau. Pour corriger, choisissez la catégorie ci-dessus.
+          </p>
         </div>
       )}
 
@@ -144,22 +164,26 @@ export default function DocumentsPage({ openId, onOpen }: Props) {
       />
 
       <div className="chips" role="tablist">
-        {[{ id: 'toutes' as const, label: 'Tous' }, ...CATEGORIES.filter((c) => !isPlan({ category: c.id }))].map(
-          (c) => (
-            <button
-              key={c.id}
-              role="tab"
-              aria-selected={filter === c.id}
-              className={filter === c.id ? 'chip active' : 'chip'}
-              onClick={() => setFilter(c.id)}
-            >
-              {c.label}
-              {c.id !== 'toutes' && items && (
-                <span className="count">{items.filter((d) => d.category === c.id).length}</span>
-              )}
-            </button>
+        {[
+          { id: 'toutes' as const, label: 'Tous' },
+          // Seules les catégories qui contiennent des documents sont proposées.
+          ...CATEGORIES.filter(
+            (c) => !isPlan({ category: c.id }) && (c.id === filter || items?.some((d) => d.category === c.id)),
           ),
-        )}
+        ].map((c) => (
+          <button
+            key={c.id}
+            role="tab"
+            aria-selected={filter === c.id}
+            className={filter === c.id ? 'chip active' : 'chip'}
+            onClick={() => setFilter(c.id)}
+          >
+            {c.label}
+            {c.id !== 'toutes' && items && (
+              <span className="count">{items.filter((d) => d.category === c.id).length}</span>
+            )}
+          </button>
+        ))}
       </div>
 
       {items === undefined ? (

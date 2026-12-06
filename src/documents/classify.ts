@@ -126,11 +126,44 @@ const RULES: Rule[] = [
       'surface habitable',
       'surface de plancher',
       'toiture',
+      'niveau',
+      'r 1',
+      'sous sol',
+      'sejour',
+      'chambre',
+      'chambre 1',
+      'chambre 2',
+      'sdb',
+      'sde',
+      'wc',
+      'degagement',
+      'dgt',
+      'garage',
+      'cellier',
+      'placard',
+      'dressing',
+      'entree',
+      'buanderie',
+      'pignon',
+      'faitage',
+      'egout',
+      'ngf',
+      'terrain naturel',
     ],
   },
   {
     category: 'inspiration',
-    keywords: ['inspiration', 'inspi', 'deco', 'decoration', 'pinterest', 'instagram', 'houzz', 'moodboard', 'ambiance'],
+    keywords: [
+      'inspiration',
+      'inspi',
+      'deco',
+      'decoration',
+      'pinterest',
+      'instagram',
+      'houzz',
+      'moodboard',
+      'ambiance',
+    ],
   },
   {
     category: 'photos',
@@ -139,6 +172,14 @@ const RULES: Rule[] = [
 ]
 
 const MODEL_3D = /\.(ifc|gltf|glb|obj|skp|3ds|fbx|dae|stl|3dm|rvt)$/
+
+/** Indices tirés de l'image elle-même (voir drawing.ts). */
+export interface VisualHints {
+  /** Fond blanc et traits fins, peu de couleurs : ressemble à un plan ou à un document. */
+  drawing?: boolean
+  /** Plus large que haute. */
+  landscape?: boolean
+}
 
 export interface Classification {
   category: CategoryId
@@ -164,7 +205,14 @@ function countOccurrences(haystack: string, needle: string, max: number): number
 const NAME_WEIGHT = 10
 const TEXT_MAX_HITS = 5
 
-export function classifyDocument(name: string, mimeType: string, text?: string): Classification {
+const SURFACE = /\b\d+(?:[.,]\d+)? ?m2\b/g
+
+export function classifyDocument(
+  name: string,
+  mimeType: string,
+  text?: string,
+  hints: VisualHints = {},
+): Classification {
   if (MODEL_3D.test(name.toLowerCase())) return { category: 'plans3d', reasons: ['fichier 3D'] }
 
   const nameWords = toWords(name.replace(/\.[a-z0-9]+$/i, ''))
@@ -182,6 +230,18 @@ export function classifyDocument(name: string, mimeType: string, text?: string):
       if (inName || inText) {
         score += (inName ? NAME_WEIGHT : 0) + inText * Math.max(1, k.split(' ').length)
         reasons.push(k)
+      }
+    }
+    if (rule.category === 'plans') {
+      // Un plan aligne des surfaces de pièces (« 12,5 m² ») et ressemble à un dessin.
+      const surfaces = textWords.match(SURFACE)?.length ?? 0
+      if (surfaces >= 3) {
+        score += 5
+        reasons.unshift(`${surfaces} surfaces en m²`)
+      }
+      if (hints.drawing) {
+        score += hints.landscape ? 4 : 1
+        reasons.push('aspect de plan dessiné')
       }
     }
     if (score > 0 && (!best || score > best.score)) best = { category: rule.category, score, reasons }
