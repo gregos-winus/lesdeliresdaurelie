@@ -20,7 +20,9 @@ function documentEntry(d: DocumentItem): SearchEntry {
     refId: d.id,
     title: d.name,
     subtitle: [categoryLabel(d.category), d.room].filter(Boolean).join(' · '),
-    body: [d.notes, d.url, d.text].filter(Boolean).join('\n'),
+    body: [d.notes, d.url, d.text, ...(d.references ?? []).flatMap((r) => [r.merchant, r.title, r.notes])]
+      .filter(Boolean)
+      .join('\n'),
   }
 }
 
