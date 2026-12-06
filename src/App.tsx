@@ -5,13 +5,13 @@ import InspirationsPage, { type SharedLink } from './inspirations/InspirationsPa
 import SearchPage from './search/SearchPage'
 
 // La 3D pèse lourd (three.js, lecteur IFC) : elle n'est chargée qu'à l'ouverture de l'onglet.
-const Viewer3DPage = lazy(() => import('./viewer3d/Viewer3DPage'))
+const PlansPage = lazy(() => import('./viewer3d/PlansPage'))
 
 const TABS = [
   { id: 'documents', label: 'Documents', icon: '📁' },
   { id: 'echeancier', label: 'Échéancier', icon: '📅' },
   { id: 'inspirations', label: 'Inspirations', icon: '💡' },
-  { id: '3d', label: '3D', icon: '🧊' },
+  { id: 'plans', label: 'Plans 2D et 3D', icon: '📐' },
   { id: 'recherche', label: 'Rechercher', icon: '🔍' },
 ] as const
 
@@ -38,7 +38,9 @@ function useOnline(): boolean {
 }
 
 function parseHash(): Route {
-  const [tab, ...rest] = window.location.hash.slice(1).split('/')
+  const [hashTab, ...rest] = window.location.hash.slice(1).split('/')
+  // Ancienne adresse de l'onglet 3D, devenu l'onglet Plans.
+  const tab = hashTab === '3d' ? 'plans' : hashTab
   const param = rest.length ? decodeURIComponent(rest.join('/')) : undefined
   return TABS.some((t) => t.id === tab) ? { tab: tab as TabId, param } : { tab: 'documents' }
 }
@@ -177,9 +179,9 @@ export default function App() {
             onSharedHandled={() => setShared(undefined)}
           />
         )}
-        {route.tab === '3d' && (
-          <Suspense fallback={<p className="muted">Chargement de la 3D…</p>}>
-            <Viewer3DPage />
+        {route.tab === 'plans' && (
+          <Suspense fallback={<p className="muted">Chargement des plans…</p>}>
+            <PlansPage openId={route.param} onOpen={(id) => navigate({ tab: 'plans', param: id })} />
           </Suspense>
         )}
         {route.tab === 'recherche' && (
@@ -189,7 +191,9 @@ export default function App() {
               setLastQuery(q)
               navigate({ tab: 'recherche', param: q || undefined }, true)
             }}
-            onOpen={(type, id) => navigate({ tab: type === 'document' ? 'documents' : 'echeancier', param: id })}
+            onOpen={(type, id) =>
+              navigate({ tab: type === 'plan' ? 'plans' : type === 'document' ? 'documents' : 'echeancier', param: id })
+            }
           />
         )}
       </main>

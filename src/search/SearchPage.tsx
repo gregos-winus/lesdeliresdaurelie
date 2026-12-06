@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { categoryLabel, type DocumentItem } from '../documents/model'
+import { categoryLabel, isPlan, type DocumentItem } from '../documents/model'
 import { indexMissingPdfText, listDocuments } from '../documents/store'
 import { kindInfo, formatDate, formatEuros, statusLabel, type Echeance } from '../echeancier/model'
 import { createIndexedDbRepository } from '../storage/indexedDb'
@@ -8,6 +8,7 @@ import { buildIndex, search, type ResultType, type SearchEntry } from './searchI
 const echeances = createIndexedDbRepository<Echeance>('echeances')
 
 const TYPE_LABELS: Record<ResultType, { label: string; icon: string }> = {
+  plan: { label: 'Plans', icon: '📐' },
   document: { label: 'Documents', icon: '📁' },
   echeance: { label: 'Échéancier', icon: '📅' },
 }
@@ -15,7 +16,7 @@ const TYPE_LABELS: Record<ResultType, { label: string; icon: string }> = {
 function documentEntry(d: DocumentItem): SearchEntry {
   return {
     key: `document:${d.id}`,
-    type: 'document',
+    type: isPlan(d) ? 'plan' : 'document',
     refId: d.id,
     title: d.name,
     subtitle: [categoryLabel(d.category), d.room].filter(Boolean).join(' · '),

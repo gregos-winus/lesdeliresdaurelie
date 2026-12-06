@@ -1,7 +1,16 @@
 import { useMemo, useRef, useState, type DragEvent } from 'react'
 import DocumentViewer from './DocumentViewer'
 import RenameField from './RenameField'
-import { CATEGORIES, categoryLabel, formatSize, previewKind, type CategoryId, type DocumentItem } from './model'
+import {
+  CATEGORIES,
+  categoryLabel,
+  formatSize,
+  isPlan,
+  previewKind,
+  tabOf,
+  type CategoryId,
+  type DocumentItem,
+} from './model'
 import { useDocuments } from './store'
 
 type Filter = CategoryId | 'toutes'
@@ -26,6 +35,7 @@ export default function DocumentsPage({ openId, onOpen }: Props) {
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
     return (items ?? [])
+      .filter((d) => !isPlan(d))
       .filter((d) => filter === 'toutes' || d.category === filter)
       .filter((d) => !q || d.name.toLowerCase().includes(q) || d.notes?.toLowerCase().includes(q))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -69,7 +79,7 @@ export default function DocumentsPage({ openId, onOpen }: Props) {
       onDrop={onDrop}
     >
       <div className="page-header">
-        <h2>Documents et plans</h2>
+        <h2>Documents</h2>
         <button className="primary" onClick={() => inputRef.current?.click()}>
           + Ajouter
         </button>
@@ -111,6 +121,9 @@ export default function DocumentsPage({ openId, onOpen }: Props) {
                     {current.name}
                   </button>{' '}
                   → <strong>{categoryLabel(current.category)}</strong>
+                  {tabOf(current) !== 'documents' && (
+                    <span className="muted"> (onglet {tabOf(current) === 'plans' ? 'Plans' : 'Inspirations'})</span>
+                  )}
                   {current.autoReasons?.length ? (
                     <span className="muted"> (mots repérés : {current.autoReasons.join(', ')})</span>
                   ) : null}
@@ -131,20 +144,22 @@ export default function DocumentsPage({ openId, onOpen }: Props) {
       />
 
       <div className="chips" role="tablist">
-        {[{ id: 'toutes' as const, label: 'Tous' }, ...CATEGORIES].map((c) => (
-          <button
-            key={c.id}
-            role="tab"
-            aria-selected={filter === c.id}
-            className={filter === c.id ? 'chip active' : 'chip'}
-            onClick={() => setFilter(c.id)}
-          >
-            {c.label}
-            {c.id !== 'toutes' && items && (
-              <span className="count">{items.filter((d) => d.category === c.id).length}</span>
-            )}
-          </button>
-        ))}
+        {[{ id: 'toutes' as const, label: 'Tous' }, ...CATEGORIES.filter((c) => !isPlan({ category: c.id }))].map(
+          (c) => (
+            <button
+              key={c.id}
+              role="tab"
+              aria-selected={filter === c.id}
+              className={filter === c.id ? 'chip active' : 'chip'}
+              onClick={() => setFilter(c.id)}
+            >
+              {c.label}
+              {c.id !== 'toutes' && items && (
+                <span className="count">{items.filter((d) => d.category === c.id).length}</span>
+              )}
+            </button>
+          ),
+        )}
       </div>
 
       {items === undefined ? (

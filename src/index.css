@@ -817,3 +817,29 @@ select.chip {
 .link-out {
   align-self: flex-start;
 }
+
+/* Plans */
+
+.viewer3d-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.4rem;
+}
+
+.layers-title {
+  margin: 1.25rem 0 0;
+  font-size: 1.05rem;
+}
+
+.layers-title + .muted {
+  margin: 0.2rem 0 0;
+}
+
+.layer .icon-button {
+  padding: 0.4rem 0.7rem;
+}
+
+.error p {
+  margin: 0 0 0.5rem;
+}

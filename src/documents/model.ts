@@ -60,6 +60,20 @@ export const ROOMS = [
 
 export const NO_ROOM = 'Sans pièce'
 
+/** Catégories affichées dans l'onglet Plans (et non dans Documents). */
+export const PLAN_CATEGORIES: readonly CategoryId[] = ['plans', 'plans3d']
+
+export function isPlan(doc: Pick<DocumentItem, 'category'>): boolean {
+  return PLAN_CATEGORIES.includes(doc.category)
+}
+
+/** Onglet où se trouve un document. */
+export function tabOf(doc: Pick<DocumentItem, 'category'>): 'plans' | 'inspirations' | 'documents' {
+  if (isPlan(doc)) return 'plans'
+  if (doc.category === 'inspiration') return 'inspirations'
+  return 'documents'
+}
+
 export function isLink(doc: Pick<DocumentItem, 'fileId' | 'url'>): boolean {
   return !doc.fileId && !!doc.url
 }

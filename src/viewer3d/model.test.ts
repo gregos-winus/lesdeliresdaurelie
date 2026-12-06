@@ -18,9 +18,11 @@ describe('visualisation 3D', () => {
     expect(layerKind(doc('Maison.IFC'))).toBe('ifc')
     expect(layerKind(doc('maison.glb'))).toBe('gltf')
     expect(layerKind(doc('cuisine.obj', 'cuisine'))).toBe('obj')
+    expect(layerKind(doc('archive.zip', 'plans', 'application/zip'))).toBe('file')
+    expect(layerKind(doc('Visite 3D', 'plans3d', 'text/uri-list'))).toBe('external')
     expect(layerKind(doc('maison.skp'))).toBe('unsupported')
     expect(layerKind(doc('Plan RDC.pdf', 'plans', 'application/pdf'))).toBe('plan2d')
-    expect(layerKind(doc('bornage.jpg', 'terrain', 'image/jpeg'))).toBe('plan2d')
+    expect(layerKind(doc('bornage.jpg', 'terrain', 'image/jpeg'))).toBeUndefined()
     expect(layerKind(doc('Devis.pdf', 'devis', 'application/pdf'))).toBeUndefined()
   })
 
