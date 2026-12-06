@@ -1,11 +1,16 @@
 import { useState, type FormEvent } from 'react'
 import type { DocumentItem, ProductRef } from '../documents/model'
 import { centsToInput, formatEuros, parseEuros } from '../echeancier/model'
+import VisualSearch from './VisualSearch'
 import { SEARCH_SITES, merchantFromUrl, priceSummary, searchQuery, sortByPrice } from './references'
 
 interface Props {
   doc: DocumentItem
+  /** Photo de l'inspiration, pour la recherche par image. */
+  image?: Blob
+  imageUrl?: string
   onChange(references: ProductRef[]): void
+  onAttachImage(file: File): void
 }
 
 function RefForm({
@@ -87,7 +92,7 @@ function RefForm({
 }
 
 /** Bloc « Références et prix » d'une inspiration : recherche chez les marchands et comparateur. */
-export default function ReferencesPanel({ doc, onChange }: Props) {
+export default function ReferencesPanel({ doc, image, imageUrl, onChange, onAttachImage }: Props) {
   const refs = doc.references ?? []
   const [editing, setEditing] = useState<string | 'new' | undefined>()
   const [query, setQuery] = useState(searchQuery(doc))
@@ -102,27 +107,31 @@ export default function ReferencesPanel({ doc, onChange }: Props) {
     <section className="card references">
       <h3>Références et prix</h3>
 
-      <label className="ref-query">
-        Rechercher
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Ce que vous cherchez" />
-      </label>
-      <div className="search-sites">
-        {SEARCH_SITES.map((s) => (
-          <a
-            key={s.name}
-            className="chip button"
-            href={s.url(query)}
-            target="_blank"
-            rel="noreferrer noopener"
-            aria-disabled={!query.trim()}
-          >
-            {s.name} ↗
-          </a>
-        ))}
-      </div>
-      <p className="muted">
-        Ouvrez un site, trouvez le produit, puis ajoutez-le ci-dessous avec son prix pour comparer.
-      </p>
+      <h4>Par la photo</h4>
+      <VisualSearch image={image} imageUrl={imageUrl} onAttach={onAttachImage} />
+
+      <details className="keyword-search">
+        <summary>Ou par mots-clés</summary>
+        <label className="ref-query">
+          Rechercher
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Ce que vous cherchez" />
+        </label>
+        <div className="search-sites">
+          {SEARCH_SITES.map((s) => (
+            <a
+              key={s.name}
+              className="chip button"
+              href={s.url(query)}
+              target="_blank"
+              rel="noreferrer noopener"
+              aria-disabled={!query.trim()}
+            >
+              {s.name} ↗
+            </a>
+          ))}
+        </div>
+      </details>
+      <p className="muted">Trouvez le produit, puis ajoutez-le ci-dessous avec son prix pour comparer.</p>
 
       {summary.best && (
         <p className="ref-summary">
