@@ -18,25 +18,96 @@ export function listDocuments(): Promise<DocumentItem[]> {
   return documents.list()
 }
 
-async function extractText(blob: Blob): Promise<string> {
-  try {
-    const { extractPdfText } = await import('./pdfText')
-    return await extractPdfText(blob)
-  } catch {
-    return ''
+// --- Changements et analyse en arrière-plan ---
+
+const listeners = new Set<() => void>()
+
+/** Prévient les écrans qu'un document a changé (analyse terminée, rangement…). */
+export function onDocumentsChanged(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+function notifyChanged() {
+  for (const listener of listeners) listener()
+}
+
+/**
+ * Nouveau rangement automatique d'un document, d'après son nom, son texte et son aspect.
+ * Seulement si c'est l'app qui l'avait rangé : une catégorie choisie à la main n'est jamais changée.
+ */
+function autoPatch(doc: DocumentItem): Partial<DocumentItem> {
+  if (doc.autoReasons === undefined) return {}
+  const { category, reasons } = classifyDocument(doc.name, doc.mimeType, doc.text, doc.hints)
+  return {
+    category,
+    autoReasons: reasons,
+    room: category === 'inspiration' ? (doc.room ?? guessRoom(doc.name, doc.text)) : doc.room,
   }
 }
 
-/** Extrait et enregistre le texte des PDF qui n'ont pas encore été analysés. Renvoie le nombre de PDF traités. */
-export async function indexMissingPdfText(): Promise<number> {
-  let count = 0
-  for (const doc of await documents.list()) {
-    if (doc.text !== undefined || previewKind(doc.mimeType, doc.name) !== 'pdf') continue
-    const blob = await files.get(doc.fileId)
-    await documents.update(doc.id, { text: blob ? await extractText(blob) : '' })
-    count++
+const queue: string[] = []
+const pending = new Set<string>()
+let running = false
+
+/** Le contenu du document est-il en cours de lecture ? */
+export function isAnalyzing(id: string): boolean {
+  return pending.has(id)
+}
+
+function needsAnalysis(doc: DocumentItem): boolean {
+  return !!doc.fileId && !doc.analyzedAt && previewKind(doc.mimeType, doc.name) in { pdf: 1, image: 1 }
+}
+
+function queueAnalysis(ids: string[]) {
+  for (const id of ids) {
+    if (pending.has(id)) continue
+    pending.add(id)
+    queue.push(id)
   }
-  return count
+  if (ids.length) notifyChanged()
+  void runQueue()
+}
+
+async function runQueue() {
+  if (running) return
+  running = true
+  try {
+    while (queue.length) {
+      const id = queue.shift()!
+      try {
+        const doc = await documents.get(id)
+        const blob = doc && (await files.get(doc.fileId))
+        if (doc && blob) {
+          const { analyzeFile } = await import('./analyze')
+          const result = await analyzeFile(blob, doc.mimeType, doc.name)
+          // Le document a pu être renommé ou rangé à la main pendant l'analyse : on relit la dernière version.
+          const latest = await documents.get(id)
+          if (latest) {
+            const patch: Partial<DocumentItem> = {
+              text: result?.text ?? latest.text,
+              hints: result?.hints,
+              analyzedAt: new Date().toISOString(),
+            }
+            await documents.update(id, { ...patch, ...autoPatch({ ...latest, ...patch }) })
+          }
+        }
+      } catch {
+        // Une analyse ratée ne doit pas bloquer les suivantes.
+      } finally {
+        pending.delete(id)
+        notifyChanged()
+      }
+    }
+  } finally {
+    running = false
+  }
+}
+
+/** Analyse les documents qui ne l'ont pas encore été (import avec une ancienne version de l'app). */
+export async function analyzeExistingDocuments(): Promise<void> {
+  const docs = await documents.list()
+  queueAnalysis(docs.filter(needsAnalysis).map((d) => d.id))
 }
 
 export function useDocuments() {
@@ -50,6 +121,8 @@ export function useDocuments() {
       setError(e instanceof Error ? e.message : String(e))
     }
   }, [])
+
+  useEffect(() => onDocumentsChanged(() => void refresh()), [refresh])
 
   useEffect(() => {
     let cancelled = false
@@ -67,13 +140,15 @@ export function useDocuments() {
   }, [])
 
   const add = useCallback(
-    async (fileList: File[], forced?: { category: CategoryId; room?: string; url?: string }): Promise<DocumentItem[]> => {
+    async (
+      fileList: File[],
+      forced?: { category: CategoryId; room?: string; url?: string },
+    ): Promise<DocumentItem[]> => {
       const created: DocumentItem[] = []
       try {
         for (const file of fileList) {
-          const isPdf = previewKind(file.type, file.name) === 'pdf'
-          const text = isPdf ? await extractText(file) : undefined
-          const auto = classifyDocument(file.name, file.type, text)
+          // Premier rangement d'après le nom ; le contenu est lu ensuite en arrière-plan.
+          const auto = classifyDocument(file.name, file.type)
           const category = forced?.category ?? auto.category
           const fileId = await files.put(file)
           created.push(
@@ -84,7 +159,6 @@ export function useDocuments() {
               mimeType: file.type,
               size: file.size,
               fileId,
-              text,
               url: forced?.url,
               room: forced?.room ?? (category === 'inspiration' ? guessRoom(file.name) : undefined),
             }),
@@ -96,6 +170,7 @@ export function useDocuments() {
         )
       }
       await refresh()
+      queueAnalysis(created.filter(needsAnalysis).map((d) => d.id))
       return created
     },
     [refresh],
@@ -118,14 +193,20 @@ export function useDocuments() {
 
   const update = useCallback(
     async (id: string, changes: DocumentChanges) => {
+      const current = items?.find((d) => d.id === id) ?? (await documents.get(id))
       // Une catégorie choisie à la main remplace le choix automatique.
-      const patch = changes.category ? { ...changes, autoReasons: undefined } : changes
+      // Un document rangé automatiquement est rangé à nouveau quand on le renomme (« Plan 2D » → Plans).
+      const patch: Partial<DocumentItem> = changes.category
+        ? { ...changes, autoReasons: undefined }
+        : changes.name && current
+          ? { ...changes, ...autoPatch({ ...current, ...changes }) }
+          : changes
       // Affichage immédiat (cases à cocher réactives), puis enregistrement.
       setItems((prev) => prev?.map((d) => (d.id === id ? { ...d, ...patch } : d)))
       await documents.update(id, patch)
       await refresh()
     },
-    [refresh],
+    [refresh, items],
   )
 
   const remove = useCallback(

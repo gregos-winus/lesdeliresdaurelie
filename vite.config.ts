@@ -40,6 +40,15 @@ export default defineConfig({
         globPatterns: ['**/*.{js,mjs,css,html,ico,png,svg,webmanifest,wasm}'],
         // Le lecteur PDF et la 3D (lecteur IFC) pèsent plusieurs Mo : on les accepte dans le cache pour qu'ils marchent hors ligne.
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
+        // La reconnaissance de texte (≈ 8 Mo) n'est pas préchargée : elle est mise en cache à sa première utilisation.
+        globIgnores: ['ocr/**'],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.includes('/ocr/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'ocr', expiration: { maxEntries: 10 } },
+          },
+        ],
       },
     }),
   ],

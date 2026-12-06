@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { categoryLabel, isPlan, type DocumentItem } from '../documents/model'
-import { indexMissingPdfText, listDocuments } from '../documents/store'
+import { isAnalyzing, listDocuments, onDocumentsChanged } from '../documents/store'
 import { kindInfo, formatDate, formatEuros, statusLabel, type Echeance } from '../echeancier/model'
 import { createIndexedDbRepository } from '../storage/indexedDb'
 import { buildIndex, search, type ResultType, type SearchEntry } from './searchIndex'
@@ -61,17 +61,18 @@ export default function SearchPage({ query, onQueryChange, onOpen }: Props) {
 
   useEffect(() => {
     let cancelled = false
-    void (async () => {
-      setEntries(await loadEntries())
-      // Les PDF importés avant l'arrivée de la recherche n'ont pas encore de texte : on l'extrait une fois.
-      setIndexing(true)
-      const count = await indexMissingPdfText()
+    const reload = async () => {
+      const list = await loadEntries()
       if (cancelled) return
-      setIndexing(false)
-      if (count > 0) setEntries(await loadEntries())
-    })()
+      setEntries(list)
+      setIndexing(list.some((e) => isAnalyzing(e.refId)))
+    }
+    void reload()
+    // Le texte des scans et des photos arrive en arrière-plan : on met la recherche à jour.
+    const unsubscribe = onDocumentsChanged(() => void reload())
     return () => {
       cancelled = true
+      unsubscribe()
     }
   }, [])
 
@@ -98,7 +99,7 @@ export default function SearchPage({ query, onQueryChange, onOpen }: Props) {
       />
       <p className="muted search-help">
         Majuscules, accents et petites fautes de frappe sont ignorés. La recherche porte aussi sur le texte des PDF.
-        {indexing && ' Analyse des PDF en cours…'}
+        {indexing && ' Lecture des documents en cours…'}
       </p>
 
       {!entries ? (
@@ -126,7 +127,9 @@ export default function SearchPage({ query, onQueryChange, onOpen }: Props) {
                         <span className="muted">{h.entry.subtitle}</span>
                         {h.snippet && (
                           <span className="snippet">
-                            {h.snippet.map((s, i) => (s.match ? <mark key={i}>{s.text}</mark> : <span key={i}>{s.text}</span>))}
+                            {h.snippet.map((s, i) =>
+                              s.match ? <mark key={i}>{s.text}</mark> : <span key={i}>{s.text}</span>,
+                            )}
                           </span>
                         )}
                       </span>

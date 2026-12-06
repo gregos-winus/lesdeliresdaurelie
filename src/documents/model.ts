@@ -31,6 +31,10 @@ export interface DocumentItem extends Entity {
   text?: string
   /** Pourquoi l'app a choisi la catégorie à l'import (mots repérés). Effacé si la catégorie est changée à la main. */
   autoReasons?: string[]
+  /** Indices visuels (aspect de plan dessiné, orientation), calculés à l'analyse. */
+  hints?: { drawing?: boolean; landscape?: boolean }
+  /** Date de l'analyse du contenu (texte du PDF, reconnaissance de texte des scans et photos). */
+  analyzedAt?: string
   /** Réglages du document dans la visualisation 3D. Absent : valeurs par défaut (affiché). */
   scene?: SceneSettings
 }

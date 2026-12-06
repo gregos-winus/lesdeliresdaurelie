@@ -1,7 +1,7 @@
-/** Met en minuscules et retire les accents d'un caractère (« É » → « e », « œ » → « oe »). */
+/** Met en minuscules et retire les accents d'un caractère (« É » → « e », « œ » → « oe », « ² » → « 2 »). */
 export function normalizeChar(c: string): string {
   return c
-    .normalize('NFD')
+    .normalize('NFKD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
     .replace('œ', 'oe')
