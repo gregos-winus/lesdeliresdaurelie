@@ -852,3 +852,119 @@ select.chip {
   background: #fff;
   max-width: 100%;
 }
+
+/* Références et prix (inspirations) */
+.references {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.references h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.ref-query {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
+.ref-query input {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  color: var(--color-text);
+}
+
+.search-sites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.search-sites a[aria-disabled='true'] {
+  pointer-events: none;
+  opacity: 0.5;
+}
+
+.references > .muted {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.ref-summary {
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.5rem;
+  background: var(--color-primary-light);
+}
+
+.ref-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.4rem;
+}
+
+.ref {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+}
+
+.ref.best {
+  border-color: var(--color-primary);
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.ref-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ref-main > * {
+  overflow-wrap: anywhere;
+}
+
+.ref-title {
+  font-size: 0.9rem;
+}
+
+.ref-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+  flex-shrink: 0;
+}
+
+.ref-actions {
+  display: flex;
+  gap: 0.6rem;
+  font-size: 0.85rem;
+}
+
+.ref-actions a {
+  color: var(--color-primary);
+}
+
+.danger-link {
+  color: var(--color-danger) !important;
+}
+
+.best-price {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-primary);
+}

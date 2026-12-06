@@ -26,6 +26,8 @@ export interface DocumentItem extends Entity {
   url?: string
   /** Pièce de la maison concernée (inspirations déco). */
   room?: string
+  /** Produits trouvés pour une inspiration (où l'acheter, à quel prix). */
+  references?: ProductRef[]
   notes?: string
   /** Texte extrait du PDF, pour la recherche. Absent tant que l'extraction n'a pas été faite. */
   text?: string
@@ -37,6 +39,19 @@ export interface DocumentItem extends Entity {
   analyzedAt?: string
   /** Réglages du document dans la visualisation 3D. Absent : valeurs par défaut (affiché). */
   scene?: SceneSettings
+}
+
+export interface ProductRef {
+  id: string
+  /** Marchand : Leroy Merlin, IKEA… */
+  merchant: string
+  /** Désignation du produit. */
+  title?: string
+  /** Prix en centimes. */
+  price?: number
+  url?: string
+  notes?: string
+  addedAt: string
 }
 
 export interface SceneSettings {

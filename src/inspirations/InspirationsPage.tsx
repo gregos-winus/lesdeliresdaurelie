@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { NO_ROOM, ROOMS, isLink, renamed, type DocumentItem } from '../documents/model'
 import { getDocumentFile, useDocuments } from '../documents/store'
 import { firstUrl, guessRoom, siteName } from './rooms'
+import { priceSummary } from './references'
+import { formatEuros } from '../echeancier/model'
 
 export interface SharedLink {
   url?: string
@@ -259,6 +261,7 @@ export default function InspirationsPage({ onOpen, shared, onSharedHandled }: Pr
                     {d.room ?? NO_ROOM}
                     {d.url ? ` · ${siteName(d.url)}` : ''}
                   </span>
+                  <BestPrice doc={d} />
                 </span>
               </button>
             </li>
@@ -266,5 +269,15 @@ export default function InspirationsPage({ onOpen, shared, onSharedHandled }: Pr
         </ul>
       )}
     </div>
+  )
+}
+
+function BestPrice({ doc }: { doc: DocumentItem }) {
+  const best = priceSummary(doc.references ?? []).best
+  if (!best || best.price === undefined) return null
+  return (
+    <span className="best-price">
+      dès {formatEuros(best.price)} · {best.merchant}
+    </span>
   )
 }

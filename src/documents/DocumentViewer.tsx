@@ -3,6 +3,7 @@ import RenameField from './RenameField'
 import { CATEGORIES, formatSize, isLink, previewKind, ROOMS, type CategoryId, type DocumentItem } from './model'
 import { getDocumentFile, type DocumentChanges } from './store'
 import { siteName } from '../inspirations/rooms'
+import ReferencesPanel from '../inspirations/ReferencesPanel'
 
 const PdfViewer = lazy(() => import('./PdfViewer'))
 
@@ -92,6 +93,10 @@ export default function DocumentViewer({ doc, onClose, onUpdate, onRemove }: Pro
           if (e.target.value !== (doc.notes ?? '')) onUpdate({ notes: e.target.value })
         }}
       />
+
+      {doc.category === 'inspiration' && (
+        <ReferencesPanel doc={doc} onChange={(references) => onUpdate({ references })} />
+      )}
 
       {doc.url && (
         <a className="button link-out" href={doc.url} target="_blank" rel="noreferrer noopener">

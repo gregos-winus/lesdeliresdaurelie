@@ -7,7 +7,9 @@ import { previewKind, type CategoryId, type DocumentItem } from './model'
 const documents = createIndexedDbRepository<DocumentItem>('documents')
 const files = createIndexedDbBlobStore()
 
-export type DocumentChanges = Partial<Pick<DocumentItem, 'name' | 'category' | 'notes' | 'scene' | 'room' | 'url'>>
+export type DocumentChanges = Partial<
+  Pick<DocumentItem, 'name' | 'category' | 'notes' | 'scene' | 'room' | 'url' | 'references'>
+>
 
 export function getDocumentFile(doc: DocumentItem): Promise<Blob | undefined> {
   if (!doc.fileId) return Promise.resolve(undefined)
