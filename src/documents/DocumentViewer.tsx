@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import RenameField from './RenameField'
 import { CATEGORIES, formatSize, isLink, previewKind, ROOMS, type CategoryId, type DocumentItem } from './model'
-import { getDocumentFile, type DocumentChanges } from './store'
+import { attachImage, getDocumentFile, type DocumentChanges } from './store'
 import { siteName } from '../inspirations/rooms'
 import ReferencesPanel from '../inspirations/ReferencesPanel'
 
@@ -95,7 +95,13 @@ export default function DocumentViewer({ doc, onClose, onUpdate, onRemove }: Pro
       />
 
       {doc.category === 'inspiration' && (
-        <ReferencesPanel doc={doc} onChange={(references) => onUpdate({ references })} />
+        <ReferencesPanel
+          doc={doc}
+          image={kind === 'image' ? blob : undefined}
+          imageUrl={kind === 'image' ? url : undefined}
+          onChange={(references) => onUpdate({ references })}
+          onAttachImage={(file) => void attachImage(doc, file)}
+        />
       )}
 
       {doc.url && (

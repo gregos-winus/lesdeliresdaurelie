@@ -16,6 +16,13 @@ export function getDocumentFile(doc: DocumentItem): Promise<Blob | undefined> {
   return files.get(doc.fileId)
 }
 
+/** Ajoute une capture à un lien qui n'en a pas (le document devient une image qui garde son lien). */
+export async function attachImage(doc: DocumentItem, file: File): Promise<void> {
+  const fileId = await files.put(file)
+  await documents.update(doc.id, { fileId, mimeType: file.type || 'image/png', size: file.size })
+  notifyChanged()
+}
+
 export function listDocuments(): Promise<DocumentItem[]> {
   return documents.list()
 }
