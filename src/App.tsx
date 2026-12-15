@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import DocumentsPage from './documents/DocumentsPage'
 import EcheancierPage from './echeancier/EcheancierPage'
 import ChantierPage from './chantier/ChantierPage'
+import DepensesPage from './depenses/DepensesPage'
 import InspirationsPage, { type SharedLink } from './inspirations/InspirationsPage'
 import SearchPage from './search/SearchPage'
 import type { ResultType } from './search/searchIndex'
@@ -12,6 +13,7 @@ const PlansPage = lazy(() => import('./viewer3d/PlansPage'))
 const TABS = [
   { id: 'documents', label: 'Documents', icon: '📁' },
   { id: 'echeancier', label: 'Échéancier', icon: '📅' },
+  { id: 'depenses', label: 'Dépenses', icon: '💶' },
   { id: 'chantier', label: 'Suivi de chantier', icon: '🦺' },
   { id: 'inspirations', label: 'Inspirations', icon: '💡' },
   { id: 'plans', label: 'Plans 2D et 3D', icon: '📐' },
@@ -157,6 +159,7 @@ const SEARCH_TABS: Record<ResultType, TabId> = {
   document: 'documents',
   echeance: 'echeancier',
   observation: 'chantier',
+  depense: 'depenses',
 }
 
 export default function App() {
@@ -181,6 +184,9 @@ export default function App() {
         )}
         {route.tab === 'echeancier' && (
           <EcheancierPage openId={route.param} onOpen={(id) => navigate({ tab: 'echeancier', param: id })} />
+        )}
+        {route.tab === 'depenses' && (
+          <DepensesPage openId={route.param} onOpen={(id) => navigate({ tab: 'depenses', param: id })} />
         )}
         {route.tab === 'chantier' && (
           <ChantierPage openId={route.param} onOpen={(id) => navigate({ tab: 'chantier', param: id })} />

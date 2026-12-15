@@ -1428,3 +1428,288 @@ select.chip {
 .chantier .header-actions button {
   white-space: nowrap;
 }
+
+/* Dépenses */
+
+.depenses .header-actions button {
+  white-space: nowrap;
+}
+
+.summary .budget-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.budget-bar {
+  grid-column: 1 / -1;
+  display: flex;
+  height: 0.6rem;
+  border-radius: 999px;
+  background: var(--color-primary-light);
+  overflow: hidden;
+  min-width: 4rem;
+}
+
+.budget-bar .paid {
+  background: var(--color-primary);
+}
+
+.budget-bar .planned {
+  background: repeating-linear-gradient(45deg, #e6a3bd 0 4px, #f3c9d8 4px 8px);
+}
+
+.budget-bar.over .paid {
+  background: var(--color-danger);
+}
+
+.view-chips {
+  align-items: center;
+}
+
+.view-chips .spacer {
+  flex: 1;
+}
+
+.depense-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.25rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.depense-row .echeance-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.depense-row .amount {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  white-space: nowrap;
+}
+
+.depense-row .amount small {
+  font-weight: normal;
+  font-size: 0.75rem;
+}
+
+.depense-row.status-a_payer .amount,
+.depense-row.status-acompte .amount {
+  color: var(--color-muted);
+}
+
+.amount.refund {
+  color: #2e7d32;
+}
+
+.pay-status {
+  display: block;
+  font-size: 0.8rem;
+  color: #b26a00;
+}
+
+.pay-rest {
+  padding: 0.25rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+.depense-group {
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+  margin-bottom: 0.5rem;
+  padding: 0 0.75rem;
+}
+
+.depense-group summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.65rem 0;
+  cursor: pointer;
+}
+
+.depense-group .group-title {
+  flex: 1;
+  font-weight: 600;
+}
+
+.depense-group .group-total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.depense-group .group-budget {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.depense-group .group-budget .budget-bar {
+  flex: 1;
+}
+
+.payer-list {
+  list-style: none;
+  padding: 0.75rem 1rem;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.payer-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem;
+}
+
+.payer-list .mini-progress {
+  grid-column: 1 / -1;
+}
+
+.recurring-note {
+  margin: 0 0 0.5rem 0.25rem;
+  font-size: 0.85rem;
+}
+
+.form fieldset {
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem 0.75rem;
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.form legend {
+  font-weight: 600;
+  padding: 0 0.25rem;
+}
+
+.form label.check-line {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.form label.check-line input {
+  width: auto;
+}
+
+.payment-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.payment-list li {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.form .payment-add {
+  align-items: flex-end;
+}
+
+.depense-settings section {
+  margin-top: 1rem;
+}
+
+.depense-settings h4 {
+  margin: 0 0 0.4rem;
+}
+
+.depense-settings .toolbar h3 {
+  margin: 0;
+}
+
+.settings-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.5rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.settings-row {
+  display: grid;
+  grid-template-columns: 1fr 8rem auto auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.settings-list .settings-row:not(:has(button)) {
+  grid-template-columns: 1fr 8rem;
+}
+
+form.settings-row,
+.depense-settings section > .settings-row {
+  grid-template-columns: 1fr auto;
+}
+
+.depense-settings section > .settings-row input {
+  width: 8rem;
+}
+
+.settings-row.archived input:first-child {
+  color: var(--color-muted);
+  text-decoration: line-through;
+}
+
+.settings-head {
+  font-size: 0.85rem;
+}
+
+.form input.invalid {
+  border-color: var(--color-danger);
+}
+
+.report-detail td .muted {
+  font-size: 0.85rem;
+}
+
+.depenses .summary {
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+}
+
+.summary .budget-bar {
+  flex-direction: row;
+}
+
+.depenses .page-header {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.view-chips {
+  flex-wrap: wrap;
+}
+
+.form fieldset {
+  min-width: 0;
+}
+
+.form .payment-add {
+  flex-wrap: wrap;
+}
+
+.settings-row > * {
+  min-width: 0;
+}
+
+.settings-row input {
+  width: 100%;
+}
+
+.settings-row button {
+  white-space: nowrap;
+}
