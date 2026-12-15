@@ -1033,3 +1033,398 @@ select.chip {
   font-size: 0.85rem;
   color: var(--color-primary);
 }
+
+/* Suivi de chantier (observations sur les plans) */
+
+.dashboard .progress,
+.mini-progress {
+  display: block;
+  height: 0.5rem;
+  background: var(--color-primary-light);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 0.75rem;
+}
+
+.mini-progress {
+  display: inline-block;
+  width: 4rem;
+  margin: 0;
+  vertical-align: middle;
+}
+
+.dashboard .progress span,
+.mini-progress span {
+  display: block;
+  height: 100%;
+  background: #2e7d32;
+}
+
+.dashboard > p {
+  margin: 0.4rem 0 0;
+}
+
+.late-text {
+  color: var(--color-danger);
+}
+
+.status-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.status-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.5rem 0.25rem;
+  border: 1px solid var(--color-border);
+  border-top: 4px solid;
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  font-size: 0.8rem;
+}
+
+.status-tile strong {
+  font-size: 1.4rem;
+}
+
+.status-tile.active {
+  background: var(--color-primary-light);
+}
+
+.lot-stats {
+  margin-top: 0.6rem;
+}
+
+.lot-stats summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.lot-stats table,
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.lot-stats th,
+.lot-stats td,
+.report-table th,
+.report-table td {
+  text-align: left;
+  padding: 0.35rem 0.4rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.link-button {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--color-primary);
+  text-align: left;
+}
+
+.obs-filters {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.obs-filters select,
+.obs-plans select {
+  min-width: 0;
+  flex: 1;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+}
+
+.obs-plans select {
+  flex: 0 1 16rem;
+}
+
+.view-switch {
+  margin-bottom: 0.75rem;
+}
+
+.obs-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.85rem;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.obs-row {
+  width: 100%;
+}
+
+.obs-row .doc-text {
+  flex: 1;
+}
+
+.obs-row.late .muted {
+  color: var(--color-danger);
+}
+
+.obs-icons {
+  flex: none;
+  white-space: nowrap;
+}
+
+.place-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  background: #fff8e1;
+  border-color: #ffe082;
+}
+
+.place-bar .spacer {
+  flex: 1;
+}
+
+.plan-scroll {
+  overflow: auto;
+  max-height: 75dvh;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+}
+
+.plan-stage {
+  position: relative;
+  touch-action: pan-x pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.plan-stage.placing {
+  cursor: crosshair;
+}
+
+.plan-canvas {
+  display: block;
+}
+
+.pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 1.7rem;
+  height: 1.7rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  border: 2px solid #fff;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pin.draft {
+  background: var(--color-primary);
+  animation: pin-pulse 1s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes pin-pulse {
+  to {
+    transform: translate(-50%, -50%) scale(1.25);
+  }
+}
+
+.status-picker button {
+  flex: 1;
+}
+
+.obs-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  border-top: 1px solid var(--color-border);
+  padding-top: 0.6rem;
+}
+
+.obs-section summary {
+  cursor: pointer;
+}
+
+.obs-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.obs-photo-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.2rem;
+}
+
+.obs-photo {
+  margin: 0;
+  width: 7.5rem;
+}
+
+.obs-photo img {
+  display: block;
+  width: 100%;
+  height: 6rem;
+  object-fit: cover;
+  border-radius: 0.4rem;
+  border: 1px solid var(--color-border);
+}
+
+.obs-photo figcaption {
+  font-size: 0.7rem;
+}
+
+.form label.button {
+  flex: none;
+  display: inline-block;
+  font-size: inherit;
+}
+
+.obs-comments,
+.obs-history {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.obs-comments li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.obs-comment-text {
+  flex: 1;
+  white-space: pre-wrap;
+}
+
+.obs-comment-add {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.obs-comment-add input {
+  flex: 1;
+}
+
+.obs-history li {
+  font-size: 0.85rem;
+}
+
+/* Rapport imprimable */
+
+.report-header h2 {
+  color: var(--color-primary);
+}
+
+.report-header p {
+  margin: 0.25rem 0 1rem;
+}
+
+.report-block {
+  margin-bottom: 1.5rem;
+}
+
+.report-block h3 {
+  margin: 0 0 0.5rem;
+}
+
+.report-plan img {
+  display: block;
+  max-width: 100%;
+  border: 1px solid var(--color-border);
+}
+
+.report-obs {
+  border-top: 1px solid var(--color-border);
+  padding: 0.75rem 0;
+  break-inside: avoid;
+}
+
+.report-obs h4 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.4rem;
+}
+
+.report-obs dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.15rem 0.75rem;
+  margin: 0 0 0.4rem;
+  font-size: 0.9rem;
+}
+
+.report-obs dt {
+  color: var(--color-muted);
+}
+
+.report-obs dd {
+  margin: 0;
+}
+
+.report-desc {
+  white-space: pre-wrap;
+  margin: 0 0 0.5rem;
+}
+
+@media print {
+  :root {
+    background: #fff;
+  }
+
+  .app-header,
+  .no-print {
+    display: none !important;
+  }
+
+  .app {
+    max-width: none;
+    padding: 0;
+  }
+
+  .report-plan {
+    break-inside: avoid;
+  }
+
+  .status-tile {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+
+.form .row label {
+  min-width: 0;
+}
+
+.chantier .header-actions button {
+  white-space: nowrap;
+}
