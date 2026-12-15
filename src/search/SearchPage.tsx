@@ -3,6 +3,8 @@ import { categoryLabel, isPlan, type DocumentItem } from '../documents/model'
 import { isAnalyzing, listDocuments, onDocumentsChanged } from '../documents/store'
 import { kindInfo, formatDate, formatEuros, statusLabel, type Echeance } from '../echeancier/model'
 import { createIndexedDbRepository } from '../storage/indexedDb'
+import { formatNumber, statusInfo, type Observation } from '../chantier/model'
+import { listObservations } from '../chantier/store'
 import { buildIndex, search, type ResultType, type SearchEntry } from './searchIndex'
 
 const echeances = createIndexedDbRepository<Echeance>('echeances')
@@ -11,6 +13,7 @@ const TYPE_LABELS: Record<ResultType, { label: string; icon: string }> = {
   plan: { label: 'Plans', icon: '📐' },
   document: { label: 'Documents', icon: '📁' },
   echeance: { label: 'Échéancier', icon: '📅' },
+  observation: { label: 'Suivi de chantier', icon: '🦺' },
 }
 
 function documentEntry(d: DocumentItem): SearchEntry {
@@ -46,9 +49,20 @@ function echeanceEntry(e: Echeance): SearchEntry {
   }
 }
 
+function observationEntry(o: Observation): SearchEntry {
+  return {
+    key: `observation:${o.id}`,
+    type: 'observation',
+    refId: o.id,
+    title: `${formatNumber(o.number)} ${o.title}`,
+    subtitle: [statusInfo(o.status).label, o.lot, o.intervenant].filter(Boolean).join(' · '),
+    body: [o.description, ...o.comments.map((c) => c.text)].filter(Boolean).join('\n'),
+  }
+}
+
 async function loadEntries(): Promise<SearchEntry[]> {
-  const [docs, echs] = await Promise.all([listDocuments(), echeances.list()])
-  return [...docs.map(documentEntry), ...echs.map(echeanceEntry)]
+  const [docs, echs, obs] = await Promise.all([listDocuments(), echeances.list(), listObservations()])
+  return [...docs.map(documentEntry), ...echs.map(echeanceEntry), ...obs.map(observationEntry)]
 }
 
 interface Props {
