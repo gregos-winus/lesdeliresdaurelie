@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js'
 import { IFCBUILDINGSTOREY, IFCRELAGGREGATES, IFCRELCONTAINEDINSPATIALSTRUCTURE, IfcAPI } from 'web-ifc'
 import wasmUrl from 'web-ifc/web-ifc.wasm?url'
+import { analyzeGltf, enableShadows, prepareCut, type RoomInfo } from './maquette'
 import { ifcGroupLabel, ifcGroupOf, type LayerKind } from './model'
 
 export interface GroupCount {
@@ -18,6 +19,10 @@ export interface LoadedLayer {
   storeys: GroupCount[]
   /** Rapport hauteur / largeur d'un plan 2D. */
   aspect?: number
+  /** Pièces reconnues dans une maquette glTF structurée. */
+  rooms?: RoomInfo[]
+  /** Surface habitable annoncée par la maquette, en m². */
+  totalArea?: number
 }
 
 let ifcApi: Promise<IfcAPI> | undefined
@@ -149,6 +154,8 @@ async function loadIfc(blob: Blob): Promise<LoadedLayer> {
         count(storeys, storey, storey)
       }
     })
+    prepareCut(root)
+    enableShadows(root)
     return { object: root, types: [...types.values()], storeys: [...storeys.values()] }
   } finally {
     api.CloseModel(modelID)
@@ -157,7 +164,10 @@ async function loadIfc(blob: Blob): Promise<LoadedLayer> {
 
 async function loadGltf(blob: Blob): Promise<LoadedLayer> {
   const gltf = await new GLTFLoader().parseAsync(await blob.arrayBuffer(), '')
-  return { object: gltf.scene, types: [], storeys: [] }
+  const { types, rooms, totalArea } = analyzeGltf(gltf.scene)
+  prepareCut(gltf.scene)
+  enableShadows(gltf.scene)
+  return { object: gltf.scene, types, storeys: [], rooms, totalArea }
 }
 
 async function loadObj(blob: Blob): Promise<LoadedLayer> {
@@ -167,6 +177,7 @@ async function loadObj(blob: Blob): Promise<LoadedLayer> {
       o.material = new THREE.MeshLambertMaterial({ color: 0xd8cfc4, side: THREE.DoubleSide })
     }
   })
+  enableShadows(object)
   return { object, types: [], storeys: [] }
 }
 
