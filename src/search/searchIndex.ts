@@ -3,7 +3,7 @@ import { normalize, normalizeChar } from '../text/normalize'
 
 export { normalize }
 
-export type ResultType = 'plan' | 'document' | 'echeance' | 'observation'
+export type ResultType = 'plan' | 'document' | 'echeance' | 'observation' | 'depense'
 
 export interface SearchEntry {
   /** Identifiant unique dans l'index, ex. « document:123 ». */

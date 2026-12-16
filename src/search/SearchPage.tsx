@@ -5,6 +5,8 @@ import { kindInfo, formatDate, formatEuros, statusLabel, type Echeance } from '.
 import { createIndexedDbRepository } from '../storage/indexedDb'
 import { formatNumber, statusInfo, type Observation } from '../chantier/model'
 import { listObservations } from '../chantier/store'
+import { formatEuros as euros, payStatusLabel, type Depense } from '../depenses/model'
+import { listDepenses } from '../depenses/store'
 import { buildIndex, search, type ResultType, type SearchEntry } from './searchIndex'
 
 const echeances = createIndexedDbRepository<Echeance>('echeances')
@@ -14,6 +16,7 @@ const TYPE_LABELS: Record<ResultType, { label: string; icon: string }> = {
   document: { label: 'Documents', icon: '📁' },
   echeance: { label: 'Échéancier', icon: '📅' },
   observation: { label: 'Suivi de chantier', icon: '🦺' },
+  depense: { label: 'Dépenses', icon: '💶' },
 }
 
 function documentEntry(d: DocumentItem): SearchEntry {
@@ -60,9 +63,22 @@ function observationEntry(o: Observation): SearchEntry {
   }
 }
 
+function depenseEntry(d: Depense): SearchEntry {
+  return {
+    key: `depense:${d.id}`,
+    type: 'depense',
+    refId: d.id,
+    title: d.title,
+    subtitle: [formatDate(d.date), d.category, d.merchant, d.payer, (d.kind === 'remboursement' ? '−' : '') + euros(d.amount), payStatusLabel(d)]
+      .filter(Boolean)
+      .join(' · '),
+    body: d.notes ?? '',
+  }
+}
+
 async function loadEntries(): Promise<SearchEntry[]> {
-  const [docs, echs, obs] = await Promise.all([listDocuments(), echeances.list(), listObservations()])
-  return [...docs.map(documentEntry), ...echs.map(echeanceEntry), ...obs.map(observationEntry)]
+  const [docs, echs, obs, deps] = await Promise.all([listDocuments(), echeances.list(), listObservations(), listDepenses()])
+  return [...docs.map(documentEntry), ...echs.map(echeanceEntry), ...obs.map(observationEntry), ...deps.map(depenseEntry)]
 }
 
 interface Props {

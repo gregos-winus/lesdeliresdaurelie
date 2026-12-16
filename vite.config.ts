@@ -29,6 +29,15 @@ export default defineConfig({
           method: 'GET',
           params: { title: 'share-title', text: 'share-text', url: 'share-url' },
         },
+        // Appui long sur l'icône de l'app : accès direct à l'ajout d'une dépense.
+        shortcuts: [
+          {
+            name: 'Ajouter une dépense',
+            short_name: 'Dépense',
+            url: `${base}#depenses/new`,
+            icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+          },
+        ],
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
