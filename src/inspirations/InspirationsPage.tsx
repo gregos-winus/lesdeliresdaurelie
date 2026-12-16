@@ -5,6 +5,8 @@ import { firstUrl, guessRoom, siteName } from './rooms'
 import { priceSummary } from './references'
 import { formatEuros } from '../echeancier/model'
 import { BarList, Dashboard, Kpi, KpiRow, Panel, PanelGrid } from '../ui/Dashboard'
+import { SelectionBar } from '../ui/DeleteControls'
+import { useSelection } from '../ui/useSelection'
 
 export interface SharedLink {
   url?: string
@@ -134,7 +136,8 @@ function LinkForm({
 }
 
 export default function InspirationsPage({ onOpen, shared, onSharedHandled }: Props) {
-  const { items, error, clearError, add, addLink, update } = useDocuments()
+  const { items, error, clearError, add, addLink, update, remove } = useDocuments()
+  const selection = useSelection()
   const [room, setRoom] = useState<string>('toutes')
   const [linkForm, setLinkForm] = useState(false)
   const photoInput = useRef<HTMLInputElement>(null)
@@ -267,7 +270,28 @@ export default function InspirationsPage({ onOpen, shared, onSharedHandled }: Pr
         </Dashboard>
       )}
 
-      <h3 className="section-title">Galerie</h3>
+      <div className="section-head">
+        <h3 className="section-title">Galerie</h3>
+        {visible.length > 0 && !selection.active && (
+          <button className="link-button" onClick={selection.start}>
+            Sélectionner
+          </button>
+        )}
+      </div>
+
+      {selection.active && (
+        <SelectionBar
+          count={selection.ids.size}
+          total={visible.length}
+          onSelectAll={() => selection.set(visible.map((d) => d.id))}
+          onClear={() => selection.set([])}
+          onDelete={() => {
+            void remove(visible.filter((d) => selection.ids.has(d.id)))
+            selection.stop()
+          }}
+          onDone={selection.stop}
+        />
+      )}
 
       <div className="chips" role="tablist">
         {['toutes', ...ROOMS, NO_ROOM]
@@ -313,8 +337,17 @@ export default function InspirationsPage({ onOpen, shared, onSharedHandled }: Pr
         <ul className="gallery">
           {visible.map((d) => (
             <li key={d.id}>
-              <button className="gallery-item" onClick={() => onOpen(d.id)}>
+              <button
+                className={selection.ids.has(d.id) ? 'gallery-item selected' : 'gallery-item'}
+                aria-pressed={selection.active ? selection.ids.has(d.id) : undefined}
+                onClick={() => (selection.active ? selection.toggle(d.id) : onOpen(d.id))}
+              >
                 <span className="thumb">
+                  {selection.active && (
+                    <span className="select-mark" aria-hidden>
+                      {selection.ids.has(d.id) ? '✓' : ''}
+                    </span>
+                  )}
                   <Thumbnail doc={d} />
                 </span>
                 <span className="gallery-caption">

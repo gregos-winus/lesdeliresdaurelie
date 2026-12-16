@@ -9,6 +9,7 @@ import { countRooms, CUT_GROUPS, type RoomInfo } from './maquette'
 import { layerKind, sceneSettings, toggleGroup, type LayerKind } from './model'
 import { Scene3D, type ViewName } from './Scene'
 import { Dashboard, Kpi, KpiRow } from '../ui/Dashboard'
+import { DeleteButton } from '../ui/DeleteControls'
 
 type LoadState = { status: 'loading' } | { status: 'ready'; layer: LoadedLayer } | { status: 'error'; message: string }
 
@@ -614,6 +615,7 @@ export default function PlansPage({ openId: viewedId, onOpen }: Props) {
                       {openId === doc.id ? 'Fermer' : 'Détails'}
                     </button>
                   )}
+                  <DeleteButton label={doc.name} onConfirm={() => void remove(doc)} />
                 </div>
                 {kind === 'unsupported' && (
                   <p className="muted layer-note">
