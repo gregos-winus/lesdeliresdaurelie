@@ -168,54 +168,87 @@ export default function App() {
   const [route, navigate] = useRoute()
   const [lastQuery, setLastQuery] = useState('')
 
+  const selectTab = (id: TabId) => navigate({ tab: id, param: id === 'recherche' ? lastQuery || undefined : undefined })
+
   return (
     <div className="app">
-      <header className="app-header">
-        <TabMenu
-          current={route.tab}
-          onSelect={(id) => navigate({ tab: id, param: id === 'recherche' ? lastQuery || undefined : undefined })}
-        />
-        <h1>Les délires d'Aurélie</h1>
+      <aside className="sidebar" aria-label="Navigation">
+        <div className="brand">
+          <span className="brand-logo" aria-hidden>
+            ✿
+          </span>
+          <span className="brand-name">Les délires d'Aurélie</span>
+        </div>
+        <nav>
+          <ul className="side-nav">
+            {TABS.map((t) => (
+              <li key={t.id}>
+                <button
+                  className={t.id === route.tab ? 'active' : ''}
+                  aria-current={t.id === route.tab ? 'page' : undefined}
+                  onClick={() => selectTab(t.id)}
+                >
+                  <span className="side-icon" aria-hidden>
+                    {t.icon}
+                  </span>
+                  {t.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
         {!online && <span className="status offline">Hors ligne</span>}
-      </header>
-      <main>
-        {route.tab === 'documents' && (
-          <DocumentsPage openId={route.param} onOpen={(id) => navigate({ tab: 'documents', param: id })} />
-        )}
-        {route.tab === 'echeancier' && (
-          <EcheancierPage openId={route.param} onOpen={(id) => navigate({ tab: 'echeancier', param: id })} />
-        )}
-        {route.tab === 'depenses' && (
-          <DepensesPage openId={route.param} onOpen={(id) => navigate({ tab: 'depenses', param: id })} />
-        )}
-        {route.tab === 'chantier' && (
-          <ChantierPage openId={route.param} onOpen={(id) => navigate({ tab: 'chantier', param: id })} />
-        )}
-        {route.tab === 'inspirations' && (
-          <InspirationsPage
-            onOpen={(id) => navigate({ tab: 'documents', param: id })}
-            shared={shared}
-            onSharedHandled={() => setShared(undefined)}
-          />
-        )}
-        {route.tab === 'plans' && (
-          <Suspense fallback={<p className="muted">Chargement des plans…</p>}>
-            <PlansPage openId={route.param} onOpen={(id) => navigate({ tab: 'plans', param: id })} />
-          </Suspense>
-        )}
-        {route.tab === 'recherche' && (
-          <SearchPage
-            query={route.param ?? ''}
-            onQueryChange={(q) => {
-              setLastQuery(q)
-              navigate({ tab: 'recherche', param: q || undefined }, true)
-            }}
-            onOpen={(type, id) =>
-              navigate({ tab: SEARCH_TABS[type], param: id })
-            }
-          />
-        )}
-      </main>
+      </aside>
+      <div className="content">
+        <header className="app-header">
+          <TabMenu current={route.tab} onSelect={selectTab} />
+          <h1>
+            <span className="brand-logo" aria-hidden>
+              ✿
+            </span>{' '}
+            Les délires d'Aurélie
+          </h1>
+          {!online && <span className="status offline">Hors ligne</span>}
+        </header>
+        <main>
+          {route.tab === 'documents' && (
+            <DocumentsPage openId={route.param} onOpen={(id) => navigate({ tab: 'documents', param: id })} />
+          )}
+          {route.tab === 'echeancier' && (
+            <EcheancierPage openId={route.param} onOpen={(id) => navigate({ tab: 'echeancier', param: id })} />
+          )}
+          {route.tab === 'depenses' && (
+            <DepensesPage openId={route.param} onOpen={(id) => navigate({ tab: 'depenses', param: id })} />
+          )}
+          {route.tab === 'chantier' && (
+            <ChantierPage openId={route.param} onOpen={(id) => navigate({ tab: 'chantier', param: id })} />
+          )}
+          {route.tab === 'inspirations' && (
+            <InspirationsPage
+              onOpen={(id) => navigate({ tab: 'documents', param: id })}
+              shared={shared}
+              onSharedHandled={() => setShared(undefined)}
+            />
+          )}
+          {route.tab === 'plans' && (
+            <Suspense fallback={<p className="muted">Chargement des plans…</p>}>
+              <PlansPage openId={route.param} onOpen={(id) => navigate({ tab: 'plans', param: id })} />
+            </Suspense>
+          )}
+          {route.tab === 'recherche' && (
+            <SearchPage
+              query={route.param ?? ''}
+              onQueryChange={(q) => {
+                setLastQuery(q)
+                navigate({ tab: 'recherche', param: q || undefined }, true)
+              }}
+              onOpen={(type, id) =>
+                navigate({ tab: SEARCH_TABS[type], param: id })
+              }
+            />
+          )}
+        </main>
+      </div>
     </div>
   )
 }

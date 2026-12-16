@@ -8,6 +8,7 @@ import { loadLayer, type LoadedLayer } from './loaders'
 import { countRooms, CUT_GROUPS, type RoomInfo } from './maquette'
 import { layerKind, sceneSettings, toggleGroup, type LayerKind } from './model'
 import { Scene3D, type ViewName } from './Scene'
+import { Dashboard, Kpi, KpiRow } from '../ui/Dashboard'
 
 type LoadState = { status: 'loading' } | { status: 'ready'; layer: LoadedLayer } | { status: 'error'; message: string }
 
@@ -402,6 +403,39 @@ export default function PlansPage({ openId: viewedId, onOpen }: Props) {
           <p className="error" role="alert">
             {error} <button onClick={clearError}>OK</button>
           </p>
+        )}
+
+        {layers.length > 0 && (
+          <Dashboard label="Tableau de bord des plans">
+            <KpiRow>
+              <Kpi icon="📐" label="Plans" value={layers.length} hint={`${shown.length} maquette${shown.length > 1 ? 's' : ''} affichée${shown.length > 1 ? 's' : ''} en 3D`} />
+              <Kpi
+                icon="🧊"
+                label="Maquettes 3D"
+                value={layers.filter((l) => l.kind === 'ifc' || l.kind === 'gltf' || l.kind === 'obj').length}
+                hint="IFC, glTF, OBJ"
+              />
+              <Kpi icon="🗺️" label="Plans 2D" value={layers.filter((l) => l.kind === 'plan2d').length} hint="PDF et images posés au sol" />
+              {rooms.length > 0 ? (
+                <Kpi
+                  icon="🏠"
+                  label="Surface habitable"
+                  tone="accent"
+                  value={`${Math.round(
+                    shown.reduce((sum, { layer }) => sum + (layer.totalArea ?? (layer.rooms ?? []).reduce((a, r) => a + r.area, 0)), 0),
+                  )} m²`}
+                  hint={`${rooms.length} pièce${rooms.length > 1 ? 's' : ''}`}
+                />
+              ) : (
+                <Kpi
+                  icon="🔗"
+                  label="Autres"
+                  value={layers.filter((l) => NOT_IN_SCENE.includes(l.kind)).length}
+                  hint="liens et fichiers sans aperçu 3D"
+                />
+              )}
+            </KpiRow>
+          </Dashboard>
         )}
 
         {linkForm && (

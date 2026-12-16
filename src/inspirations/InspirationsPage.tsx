@@ -4,6 +4,7 @@ import { getDocumentFile, useDocuments } from '../documents/store'
 import { firstUrl, guessRoom, siteName } from './rooms'
 import { priceSummary } from './references'
 import { formatEuros } from '../echeancier/model'
+import { BarList, Dashboard, Kpi, KpiRow, Panel, PanelGrid } from '../ui/Dashboard'
 
 export interface SharedLink {
   url?: string
@@ -148,6 +149,24 @@ export default function InspirationsPage({ onOpen, shared, onSharedHandled }: Pr
     for (const d of inspirations) c.set(d.room ?? NO_ROOM, (c.get(d.room ?? NO_ROOM) ?? 0) + 1)
     return c
   }, [inspirations])
+  const stats = useMemo(() => {
+    const refs = inspirations.reduce((n, d) => n + (d.references?.length ?? 0), 0)
+    const priced = inspirations.map((d) => priceSummary(d.references ?? []).best?.price).filter((p): p is number => p !== undefined)
+    const sites = new Map<string, number>()
+    for (const d of inspirations) {
+      const site = d.url ? siteName(d.url) : undefined
+      if (site) sites.set(site, (sites.get(site) ?? 0) + 1)
+    }
+    return {
+      refs,
+      priced: priced.length,
+      budget: priced.reduce((s, p) => s + p, 0),
+      rooms: [...counts.entries()]
+        .map(([key, value]) => ({ key, label: key, value }))
+        .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label, 'fr')),
+      sites: [...sites.entries()].map(([key, value]) => ({ key, label: key, value })).sort((a, b) => b.value - a.value),
+    }
+  }, [inspirations, counts])
   const visible = room === 'toutes' ? inspirations : inspirations.filter((d) => (d.room ?? NO_ROOM) === room)
   const roomForNew = room === 'toutes' || room === NO_ROOM ? undefined : room
 
@@ -206,6 +225,49 @@ export default function InspirationsPage({ onOpen, shared, onSharedHandled }: Pr
           {error} <button onClick={clearError}>OK</button>
         </p>
       )}
+
+      {inspirations.length > 0 && (
+        <Dashboard label="Tableau de bord des inspirations">
+          <KpiRow>
+            <Kpi icon="💡" label="Inspirations" value={inspirations.length} />
+            <Kpi
+              icon="🛋️"
+              label="Pièces concernées"
+              value={stats.rooms.filter((r) => r.key !== NO_ROOM).length}
+              hint={counts.get(NO_ROOM) ? `${counts.get(NO_ROOM)} sans pièce` : undefined}
+            />
+            <Kpi icon="🏷️" label="Produits repérés" value={stats.refs} hint={`pour ${stats.priced} inspiration${stats.priced > 1 ? 's' : ''} avec un prix`} />
+            <Kpi
+              icon="💶"
+              label="Budget au meilleur prix"
+              value={stats.priced ? formatEuros(stats.budget) : '—'}
+              tone="accent"
+              hint={stats.priced ? 'total des produits les moins chers' : 'Ajoutez des références de prix'}
+            />
+          </KpiRow>
+          <PanelGrid>
+            <Panel
+              title="Par pièce"
+              action={
+                room !== 'toutes' && (
+                  <button className="link-button" onClick={() => setRoom('toutes')}>
+                    Toutes
+                  </button>
+                )
+              }
+            >
+              <BarList items={stats.rooms} selected={room} onSelect={(r) => setRoom(room === r ? 'toutes' : r)} />
+            </Panel>
+            {stats.sites.length > 0 && (
+              <Panel title="Sources">
+                <BarList items={stats.sites} limit={5} />
+              </Panel>
+            )}
+          </PanelGrid>
+        </Dashboard>
+      )}
+
+      <h3 className="section-title">Galerie</h3>
 
       <div className="chips" role="tablist">
         {['toutes', ...ROOMS, NO_ROOM]

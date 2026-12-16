@@ -7,6 +7,7 @@ import { formatNumber, statusInfo, type Observation } from '../chantier/model'
 import { listObservations } from '../chantier/store'
 import { formatEuros as euros, payStatusLabel, type Depense } from '../depenses/model'
 import { listDepenses } from '../depenses/store'
+import { Dashboard, Kpi, KpiRow } from '../ui/Dashboard'
 import { buildIndex, search, type ResultType, type SearchEntry } from './searchIndex'
 
 const echeances = createIndexedDbRepository<Echeance>('echeances')
@@ -133,6 +134,24 @@ export default function SearchPage({ query, onQueryChange, onOpen }: Props) {
         Majuscules, accents et petites fautes de frappe sont ignorés. La recherche porte aussi sur le texte des PDF.
         {indexing && ' Lecture des documents en cours…'}
       </p>
+
+      {entries && !query.trim() && (
+        <Dashboard label="Contenu consultable">
+          <h3 className="section-title">
+            Contenu consultable <span className="muted">{entries.length} éléments</span>
+          </h3>
+          <KpiRow>
+            {(Object.keys(TYPE_LABELS) as ResultType[]).map((type) => (
+              <Kpi
+                key={type}
+                icon={TYPE_LABELS[type].icon}
+                label={TYPE_LABELS[type].label}
+                value={entries.filter((e) => e.type === type).length}
+              />
+            ))}
+          </KpiRow>
+        </Dashboard>
+      )}
 
       {!entries ? (
         <p className="muted">Chargement…</p>

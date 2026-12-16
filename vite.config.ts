@@ -19,7 +19,7 @@ export default defineConfig({
         description: "L'application des délires d'Aurélie",
         lang: 'fr',
         theme_color: '#c2185b',
-        background_color: '#fff8f0',
+        background_color: '#f4f5f9',
         display: 'standalone',
         start_url: base,
         scope: base,
