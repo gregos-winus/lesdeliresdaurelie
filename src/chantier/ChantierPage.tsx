@@ -24,6 +24,8 @@ import {
   type PlanPin,
 } from './model'
 
+import { BarList, Dashboard, Kpi, KpiRow, Meter, Panel, PanelGrid } from '../ui/Dashboard'
+
 const ReportView = lazy(() => import('./ReportView'))
 
 interface Props {
@@ -211,66 +213,76 @@ export default function ChantierPage({ openId, onOpen }: Props) {
       )}
 
       {items.length > 0 && (
-        <div className="card dashboard">
-          <div className="status-tiles">
+        <Dashboard label="Tableau de bord du chantier">
+          <KpiRow>
             {counts.map((c) => (
-              <button
+              <Kpi
                 key={c.status}
-                className={`status-tile${filter.status === c.status ? ' active' : ''}`}
-                style={{ borderTopColor: c.color }}
+                label={c.label}
+                value={c.count}
+                color={c.color}
+                tone="accent"
+                active={filter.status === c.status}
+                hint={`${Math.round((c.count / items.length) * 100)} % des observations`}
                 onClick={() => setFilter((f) => ({ ...f, status: f.status === c.status ? undefined : c.status }))}
-              >
-                <strong style={{ color: c.color }}>{c.count}</strong>
-                <span>{c.label}</span>
-              </button>
+              />
             ))}
-          </div>
-          <div className="progress" aria-label="Part des observations résolues">
-            <span style={{ width: `${Math.round((resolved / items.length) * 100)}%` }} />
-          </div>
-          <p className="muted">
-            {Math.round((resolved / items.length) * 100)} % résolues ({resolved} sur {items.length})
-            {overdue > 0 && <span className="late-text"> · ⚠️ {overdue} en retard</span>}
-          </p>
-          {byLot.length > 0 && (
-            <details className="lot-stats">
-              <summary>Par lot</summary>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Lot</th>
-                    <th>À traiter</th>
-                    <th>Résolues</th>
-                    <th>Avancement</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {byLot.map((s) => (
-                    <tr key={s.lot}>
-                      <td>
-                        <button
-                          className="link-button"
-                          onClick={() => setFilter((f) => ({ ...f, lot: f.lot === s.lot ? undefined : s.lot }))}
-                        >
-                          {s.lot}
-                        </button>
-                      </td>
-                      <td>{s.open}</td>
-                      <td>{s.resolved}</td>
-                      <td>
-                        <span className="mini-progress">
-                          <span style={{ width: `${Math.round(s.rate * 100)}%` }} />
-                        </span>{' '}
-                        {Math.round(s.rate * 100)} %
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </details>
-          )}
-        </div>
+          </KpiRow>
+          <PanelGrid>
+            <Panel title="Avancement">
+              <div className="kpi-value">
+                {Math.round((resolved / items.length) * 100)} % <small>résolues</small>
+              </div>
+              <Meter value={resolved / items.length} tone="good" label="Part des observations résolues" />
+              <div className="figures">
+                <span>
+                  <span className="muted">Résolues</span>
+                  <b className="ok">{resolved}</b>
+                </span>
+                <span>
+                  <span className="muted">À traiter</span>
+                  <b>{items.length - resolved}</b>
+                </span>
+                <span>
+                  <span className="muted">En retard</span>
+                  <b className={overdue ? 'late-text' : undefined}>{overdue}</b>
+                </span>
+                <span>
+                  <span className="muted">Placées sur un plan</span>
+                  <b>{items.filter((o) => o.pin).length}</b>
+                </span>
+              </div>
+            </Panel>
+            {byLot.length > 0 && (
+              <Panel
+                title="À traiter par lot"
+                action={
+                  filter.lot && (
+                    <button className="link-button" onClick={() => setFilter((f) => ({ ...f, lot: undefined }))}>
+                      Tous les lots
+                    </button>
+                  )
+                }
+              >
+                <BarList
+                  items={byLot.map((s) => ({
+                    key: s.lot,
+                    label: s.lot,
+                    value: s.open,
+                    display: `${s.open} à traiter`,
+                    hint: `${Math.round(s.rate * 100)} % résolu (${s.resolved} sur ${s.total})`,
+                  }))}
+                  selected={filter.lot}
+                  onSelect={(lot) => setFilter((f) => ({ ...f, lot: f.lot === lot ? undefined : lot }))}
+                  limit={5}
+                />
+              </Panel>
+            )}
+          </PanelGrid>
+        </Dashboard>
       )}
+
+      <h3 className="section-title">Observations</h3>
 
       <div className="chips" role="tablist">
         {[

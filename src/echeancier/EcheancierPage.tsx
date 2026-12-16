@@ -17,6 +17,8 @@ import {
   type Kind,
 } from './model'
 
+import { Dashboard, Kpi, KpiRow, Meter, MiniList, Panel, PanelGrid } from '../ui/Dashboard'
+
 const repo = createIndexedDbRepository<Echeance>('echeances')
 
 type Filter = Kind | 'toutes'
@@ -43,6 +45,24 @@ export default function EcheancierPage({ openId, onOpen }: Props) {
   const groups = useMemo(() => groupByMonth(visible), [visible])
   const summary = useMemo(() => paymentSummary(items ?? [], today), [items, today])
   const lateCount = (items ?? []).filter((e) => isLate(e, today)).length
+  const upcoming = useMemo(
+    () =>
+      (items ?? [])
+        .filter((e) => e.status !== 'termine')
+        .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title))
+        .slice(0, 5),
+    [items],
+  )
+  const next = upcoming.find((e) => e.date >= today)
+  const works = (items ?? []).filter((e) => e.kind === 'travaux')
+  const worksDone = works.filter((e) => e.status === 'termine').length
+  const worksRunning = works.filter((e) => e.status === 'en_cours').length
+  const in30 = (() => {
+    const [y, m, day] = today.split('-').map(Number)
+    const d = new Date(y, m - 1, day + 30)
+    return todayIso(d)
+  })()
+  const soon = (items ?? []).filter((e) => e.status !== 'termine' && e.date >= today && e.date <= in30).length
 
   const editing = openId === 'new' ? 'new' : items?.find((e) => e.id === openId)
   if (editing) {
@@ -84,32 +104,96 @@ export default function EcheancierPage({ openId, onOpen }: Props) {
         </p>
       )}
 
-      {summary.total > 0 && (
-        <div className="card summary">
-          <div>
-            <span className="muted">Total des paiements</span>
-            <strong>{formatEuros(summary.total)}</strong>
-          </div>
-          <div>
-            <span className="muted">Payé</span>
-            <strong className="ok">{formatEuros(summary.paid)}</strong>
-          </div>
-          <div>
-            <span className="muted">Reste à payer</span>
-            <strong>{formatEuros(summary.remaining)}</strong>
-          </div>
-          <div className="progress" aria-label="Part payée">
-            <span style={{ width: `${Math.round((summary.paid / summary.total) * 100)}%` }} />
-          </div>
-          {summary.late > 0 && <p className="late-note">⚠️ {formatEuros(summary.late)} en retard de paiement</p>}
-        </div>
+      {(items?.length ?? 0) > 0 && (
+        <Dashboard label="Tableau de bord de l'échéancier">
+          <KpiRow>
+            <Kpi
+              icon="⏭️"
+              label="Prochaine échéance"
+              value={<span className="small">{next ? formatDate(next.date) : '—'}</span>}
+              hint={next ? next.title : 'Rien de prévu'}
+              tone="accent"
+              onClick={next ? () => onOpen(next.id) : undefined}
+            />
+            <Kpi icon="🗓️" label="Dans les 30 jours" value={soon} hint={`échéance${soon > 1 ? 's' : ''} à venir`} />
+            <Kpi
+              icon="⚠️"
+              label="En retard"
+              value={lateCount}
+              tone={lateCount ? 'danger' : 'good'}
+              hint={lateCount ? 'à traiter en priorité' : 'tout est à jour'}
+            />
+            <Kpi
+              icon="🏗️"
+              label="Avancement des travaux"
+              value={works.length ? `${Math.round((worksDone / works.length) * 100)} %` : '—'}
+              progress={works.length ? worksDone / works.length : undefined}
+              tone="good"
+              hint={works.length ? `${worksDone} terminé${worksDone > 1 ? 's' : ''} sur ${works.length}, ${worksRunning} en cours` : 'Aucune étape de travaux'}
+            />
+          </KpiRow>
+          <PanelGrid>
+            <Panel title="À venir">
+              <MiniList empty="Tout est terminé 🎉">
+                {upcoming.map((e) => {
+                  const late = isLate(e, today)
+                  const [, m, d] = e.date.split('-').map(Number)
+                  return (
+                    <li key={e.id}>
+                      <button onClick={() => onOpen(e.id)}>
+                        <span className={late ? 'mini-date late' : 'mini-date'}>
+                          <b>{d}</b>
+                          <small>{new Date(2000, m - 1, 1).toLocaleDateString('fr-FR', { month: 'short' })}</small>
+                        </span>
+                        <span className="mini-text">
+                          <span className="mini-title">
+                            {kindInfo(e.kind).icon} {e.title}
+                          </span>
+                          <span className="muted">
+                            {late ? 'En retard' : statusLabel(e.kind, e.status)}
+                            {e.who ? ` · ${e.who}` : ''}
+                          </span>
+                        </span>
+                        {e.amount !== undefined && <span className="mini-side">{formatEuros(e.amount)}</span>}
+                      </button>
+                    </li>
+                  )
+                })}
+              </MiniList>
+            </Panel>
+            <Panel title="Paiements">
+              {summary.total > 0 ? (
+                <>
+                  <div className="kpi-value">
+                    {formatEuros(summary.paid)} <small>payés sur {formatEuros(summary.total)}</small>
+                  </div>
+                  <Meter value={summary.paid / summary.total} tone="good" label="Part payée" />
+                  <div className="figures">
+                    <span>
+                      <span className="muted">Payé</span>
+                      <b className="ok">{Math.round((summary.paid / summary.total) * 100)} %</b>
+                    </span>
+                    <span>
+                      <span className="muted">Reste à payer</span>
+                      <b>{formatEuros(summary.remaining)}</b>
+                    </span>
+                    {summary.late > 0 && (
+                      <span>
+                        <span className="muted">En retard</span>
+                        <b className="late-text">{formatEuros(summary.late)}</b>
+                      </span>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <p className="muted">Ajoutez des échéances de type « Paiements » avec un montant pour suivre ce qui est payé.</p>
+              )}
+            </Panel>
+          </PanelGrid>
+        </Dashboard>
       )}
 
-      {lateCount > 0 && summary.late === 0 && (
-        <p className="late-note">
-          ⚠️ {lateCount} échéance{lateCount > 1 ? 's' : ''} en retard
-        </p>
-      )}
+      <h3 className="section-title">Calendrier</h3>
 
       <div className="chips" role="tablist">
         {[{ id: 'toutes' as const, label: 'Tout', icon: '' }, ...KINDS].map((k) => (

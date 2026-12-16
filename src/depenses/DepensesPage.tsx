@@ -23,6 +23,7 @@ import {
   type Group,
 } from './model'
 import { useDepenses } from './store'
+import { BarList, ColumnChart, Dashboard, Kpi, KpiRow, Meter, Panel, PanelGrid } from '../ui/Dashboard'
 
 type View = 'mois' | 'categories' | 'projets' | 'payeurs' | 'recurrentes'
 
@@ -41,6 +42,30 @@ interface Props {
   /** Dépense ouverte, « new », « rapport » ou « reglages » (piloté par l'adresse de la page). */
   openId?: string
   onOpen(id: string | undefined): void
+}
+
+/** De 6 à 12 mois jusqu'au mois en cours (ou au dernier mois prévu), du plus ancien au plus récent. */
+function lastMonths(items: Depense[], today: string) {
+  const byMonth = new Map(groupByMonth(items).map((g) => [g.key, g.totals.forecast]))
+  const keys = [...byMonth.keys()].sort()
+  const end = keys.at(-1) && keys.at(-1)! > today.slice(0, 7) ? keys.at(-1)! : today.slice(0, 7)
+  const [ey, em] = end.split('-').map(Number)
+  const first = keys[0] ?? end
+  const span = Math.min(12, Math.max(6, (ey - Number(first.slice(0, 4))) * 12 + em - Number(first.slice(5, 7)) + 1))
+  const out = []
+  for (let i = span - 1; i >= 0; i--) {
+    const d = new Date(ey, em - 1 - i, 1)
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+    const value = Math.max(0, byMonth.get(key) ?? 0)
+    out.push({
+      key,
+      label: monthLabel(key),
+      value,
+      display: formatEuros(value),
+      hint: d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', ''),
+    })
+  }
+  return out
 }
 
 function BudgetBar({ spent, forecast, budget }: { spent: number; forecast: number; budget?: number }) {
@@ -274,6 +299,14 @@ export default function DepensesPage({ openId, onOpen }: Props) {
   }
 
   const unpaidCount = inScope.filter((d) => payStatus(d) === 'a_payer' || payStatus(d) === 'acompte').length
+  const byCategory = groupBy(inScope, (d) => d.category, (c) => `${categoryIcon(c)} ${c}`).map((g) => ({
+    key: g.key,
+    label: g.label,
+    value: g.totals.forecast,
+    display: formatEuros(g.totals.forecast),
+  }))
+  const payersList = byPayer(inScope).map((p) => ({ key: p.payer, label: p.payer, value: p.amount, display: formatEuros(p.amount) }))
+  const monthly = lastMonths(inScope, today)
 
   return (
     <div className="depenses">
@@ -324,42 +357,83 @@ export default function DepensesPage({ openId, onOpen }: Props) {
         </button>
       </div>
 
-      <div className="card summary">
-        <div>
-          <span className="muted">Dépensé</span>
-          <strong>{formatEuros(t.spent)}</strong>
-        </div>
-        <div>
-          <span className="muted">Reste à payer</span>
-          <strong>{formatEuros(t.remaining)}</strong>
-        </div>
-        <div>
-          <span className="muted">Prévision</span>
-          <strong>{formatEuros(t.forecast)}</strong>
-        </div>
-        {budget !== undefined && (
-          <div>
-            <span className="muted">Budget</span>
-            <strong className={t.forecast > budget ? 'late-text' : 'ok'}>{formatEuros(budget)}</strong>
-          </div>
+      <Dashboard label="Tableau de bord des dépenses">
+        <KpiRow>
+          <Kpi icon="💳" label="Dépensé" value={formatEuros(t.spent)} hint={`${t.count} opération${t.count > 1 ? 's' : ''}`} />
+          <Kpi
+            icon="⏳"
+            label="Reste à payer"
+            value={formatEuros(t.remaining)}
+            tone={t.remaining > 0 ? 'warning' : 'neutral'}
+            hint={unpaidCount ? `${unpaidCount} dépense${unpaidCount > 1 ? 's' : ''} à régler` : 'Rien en attente'}
+            active={onlyUnpaid}
+            onClick={() => setOnlyUnpaid((v) => !v)}
+          />
+          <Kpi icon="🔮" label="Coût prévu" value={formatEuros(t.forecast)} hint="dépensé + reste à payer" />
+          {budget !== undefined ? (
+            <Kpi
+              icon="🎯"
+              label="Budget"
+              value={formatEuros(budget)}
+              tone={t.forecast > budget ? 'danger' : 'good'}
+              progress={budget ? t.forecast / budget : undefined}
+              hint={
+                t.forecast > budget
+                  ? `⚠️ Dépassement prévu de ${formatEuros(t.forecast - budget)}`
+                  : `${formatEuros(budget - t.forecast)} restants`
+              }
+            />
+          ) : (
+            <Kpi icon="🎯" label="Budget" value="—" hint="Aucun budget fixé" onClick={() => onOpen('reglages')} />
+          )}
+        </KpiRow>
+        {inScope.length > 0 && (
+          <PanelGrid>
+            <Panel title="Par mois" wide={monthly.length > 6}>
+              <ColumnChart items={monthly} label="Dépenses prévues par mois" />
+            </Panel>
+            <Panel
+              title="Par catégorie"
+              action={
+                <button className="link-button" onClick={() => setView('categories')}>
+                  Détail
+                </button>
+              }
+            >
+              <BarList items={byCategory} />
+            </Panel>
+            {budget !== undefined && (
+              <Panel title="Budget">
+                <div className="kpi-value">
+                  {Math.round((t.forecast / Math.max(1, budget)) * 100)} % <small>du budget engagé</small>
+                </div>
+                <Meter value={t.spent / Math.max(1, budget)} secondary={t.forecast / Math.max(1, budget)} tone={t.forecast > budget ? 'danger' : 'accent'} label="Budget consommé" />
+                <div className="figures">
+                  <span>
+                    <span className="muted">Payé</span>
+                    <b>{formatEuros(t.spent)}</b>
+                  </span>
+                  <span>
+                    <span className="muted">Engagé à payer</span>
+                    <b>{formatEuros(t.remaining)}</b>
+                  </span>
+                  <span>
+                    <span className="muted">{t.forecast > budget ? 'Dépassement' : 'Disponible'}</span>
+                    <b className={t.forecast > budget ? 'late-text' : 'ok'}>{formatEuros(Math.abs(budget - t.forecast))}</b>
+                  </span>
+                </div>
+              </Panel>
+            )}
+            {payersList.length > 1 && (
+              <Panel title="Qui a payé">
+                <BarList items={payersList} limit={4} />
+              </Panel>
+            )}
+          </PanelGrid>
         )}
-        {budget !== undefined && <BudgetBar spent={t.spent} forecast={t.forecast} budget={budget} />}
-        {budget !== undefined && (
-          <p className={t.forecast > budget ? 'late-note' : 'muted budget-note'}>
-            {t.forecast > budget
-              ? `⚠️ Dépassement prévu de ${formatEuros(t.forecast - budget)}`
-              : `Il reste ${formatEuros(budget - t.forecast)} de budget après les dépenses prévues.`}
-          </p>
-        )}
-        {budget === undefined && (
-          <p className="muted budget-note">
-            <button className="link-button" onClick={() => onOpen('reglages')}>
-              Fixer un budget
-            </button>{' '}
-            pour suivre ce qu'il reste.
-          </p>
-        )}
-      </div>
+      </Dashboard>
+
+      <h3 className="section-title">Toutes les dépenses</h3>
 
       <div className="chips view-chips">
         <select className="inline-select" value={view} onChange={(e) => setView(e.target.value as View)} aria-label="Affichage">

@@ -12,6 +12,8 @@ import {
   type DocumentItem,
 } from './model'
 import { isAnalyzing, useDocuments } from './store'
+import { todayIso } from '../echeancier/model'
+import { BarList, Dashboard, Kpi, KpiRow, MiniList, Panel, PanelGrid } from '../ui/Dashboard'
 
 type Filter = CategoryId | 'toutes'
 
@@ -40,6 +42,26 @@ export default function DocumentsPage({ openId, onOpen }: Props) {
       .filter((d) => !q || d.name.toLowerCase().includes(q) || d.notes?.toLowerCase().includes(q))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   }, [items, filter, search])
+
+  /** Documents rangés dans cet onglet (sans les plans), pour le tableau de bord. */
+  const docs = useMemo(
+    () => (items ?? []).filter((d) => !isPlan(d)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    [items],
+  )
+  const stats = useMemo(() => {
+    const month = todayIso().slice(0, 7)
+    const byCategory = CATEGORIES.filter((c) => !isPlan({ category: c.id }))
+      .map((c) => ({ key: c.id, label: c.label, value: docs.filter((d) => d.category === c.id).length }))
+      .filter((c) => c.value > 0)
+      .sort((a, b) => b.value - a.value)
+    return {
+      size: docs.reduce((s, d) => s + (d.fileId ? d.size : 0), 0),
+      thisMonth: docs.filter((d) => d.createdAt.startsWith(month)).length,
+      links: docs.filter((d) => !d.fileId).length,
+      withNotes: docs.filter((d) => d.notes?.trim()).length,
+      byCategory,
+    }
+  }, [docs])
 
   const importFiles = (files: FileList | null) => {
     if (!files?.length) return
@@ -154,6 +176,58 @@ export default function DocumentsPage({ openId, onOpen }: Props) {
           </p>
         </div>
       )}
+
+      {docs.length > 0 && (
+        <Dashboard label="Tableau de bord des documents">
+          <KpiRow>
+            <Kpi icon="📁" label="Documents" value={docs.length} hint={`${stats.byCategory.length} catégorie${stats.byCategory.length > 1 ? 's' : ''}`} />
+            <Kpi icon="🆕" label="Ajoutés ce mois-ci" value={stats.thisMonth} tone={stats.thisMonth ? 'accent' : 'neutral'} />
+            <Kpi icon="💾" label="Espace utilisé" value={formatSize(stats.size)} hint="sur cet appareil" />
+            <Kpi icon="📝" label="Avec des notes" value={stats.withNotes} hint={stats.links ? `${stats.links} lien${stats.links > 1 ? 's' : ''} enregistré${stats.links > 1 ? 's' : ''}` : undefined} />
+          </KpiRow>
+          <PanelGrid>
+            <Panel
+              title="Par catégorie"
+              action={
+                filter !== 'toutes' && (
+                  <button className="link-button" onClick={() => setFilter('toutes')}>
+                    Tout afficher
+                  </button>
+                )
+              }
+            >
+              <BarList
+                items={stats.byCategory}
+                selected={filter}
+                onSelect={(id) => setFilter(filter === id ? 'toutes' : (id as CategoryId))}
+              />
+            </Panel>
+            <Panel title="Derniers ajouts">
+              <MiniList empty="Aucun document.">
+                {docs.slice(0, 5).map((d) => (
+                  <li key={d.id}>
+                    <button onClick={() => onOpen(d.id)}>
+                      <span className="doc-icon" aria-hidden>
+                        {ICONS[previewKind(d.mimeType, d.name)]}
+                      </span>
+                      <span className="mini-text">
+                        <span className="mini-title">{d.name}</span>
+                        <span className="muted">
+                          {categoryLabel(d.category)} · {new Date(d.createdAt).toLocaleDateString('fr-FR')}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </MiniList>
+            </Panel>
+          </PanelGrid>
+        </Dashboard>
+      )}
+
+      <h3 className="section-title">
+        Tous les documents <span className="muted">{visible.length}</span>
+      </h3>
 
       <input
         className="search"
