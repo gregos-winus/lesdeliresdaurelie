@@ -14,6 +14,8 @@ import {
 import { isAnalyzing, useDocuments } from './store'
 import { todayIso } from '../echeancier/model'
 import { BarList, Dashboard, Kpi, KpiRow, MiniList, Panel, PanelGrid } from '../ui/Dashboard'
+import { DeleteButton, SelectionBar } from '../ui/DeleteControls'
+import { useSelection } from '../ui/useSelection'
 
 type Filter = CategoryId | 'toutes'
 
@@ -33,6 +35,7 @@ export default function DocumentsPage({ openId, onOpen }: Props) {
   const [renamingId, setRenamingId] = useState<string | undefined>()
   const [imported, setImported] = useState<DocumentItem[]>([])
   const inputRef = useRef<HTMLInputElement>(null)
+  const selection = useSelection()
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -62,6 +65,9 @@ export default function DocumentsPage({ openId, onOpen }: Props) {
       byCategory,
     }
   }, [docs])
+
+  // Un fichier supprimé juste après l'import disparaît aussi de l'encart « rangés automatiquement ».
+  const importedNow = imported.filter((d) => items?.some((i) => i.id === d.id))
 
   const importFiles = (files: FileList | null) => {
     if (!files?.length) return
@@ -123,18 +129,18 @@ export default function DocumentsPage({ openId, onOpen }: Props) {
         </p>
       )}
 
-      {imported.length > 0 && (
+      {importedNow.length > 0 && (
         <div className="card import-notice" role="status">
           <div className="import-notice-header">
             <strong>
-              {imported.length === 1 ? 'Fichier rangé' : `${imported.length} fichiers rangés`} automatiquement
+              {importedNow.length === 1 ? 'Fichier rangé' : `${importedNow.length} fichiers rangés`} automatiquement
             </strong>
             <button onClick={() => setImported([])} aria-label="Fermer">
               ✕
             </button>
           </div>
           <ul>
-            {imported.map((d) => {
+            {importedNow.map((d) => {
               const current = items?.find((i) => i.id === d.id)
               if (!current) return null
               return (
@@ -225,9 +231,30 @@ export default function DocumentsPage({ openId, onOpen }: Props) {
         </Dashboard>
       )}
 
-      <h3 className="section-title">
-        Tous les documents <span className="muted">{visible.length}</span>
-      </h3>
+      <div className="section-head">
+        <h3 className="section-title">
+          Tous les documents <span className="muted">{visible.length}</span>
+        </h3>
+        {visible.length > 0 && !selection.active && (
+          <button className="link-button" onClick={selection.start}>
+            Sélectionner
+          </button>
+        )}
+      </div>
+
+      {selection.active && (
+        <SelectionBar
+          count={selection.ids.size}
+          total={visible.length}
+          onSelectAll={() => selection.set(visible.map((d) => d.id))}
+          onClear={() => selection.set([])}
+          onDelete={() => {
+            void remove(visible.filter((d) => selection.ids.has(d.id)))
+            selection.stop()
+          }}
+          onDone={selection.stop}
+        />
+      )}
 
       <input
         className="search"
@@ -281,6 +308,20 @@ export default function DocumentsPage({ openId, onOpen }: Props) {
                     onDone={() => setRenamingId(undefined)}
                   />
                 </div>
+              ) : selection.active ? (
+                <label className={selection.ids.has(d.id) ? 'doc-row selectable selected' : 'doc-row selectable'}>
+                  <input type="checkbox" checked={selection.ids.has(d.id)} onChange={() => selection.toggle(d.id)} />
+                  <span className="doc-icon" aria-hidden>
+                    {ICONS[previewKind(d.mimeType, d.name)]}
+                  </span>
+                  <span className="doc-text">
+                    <span className="doc-name">{d.name}</span>
+                    <span className="muted">
+                      {categoryLabel(d.category)} · {d.fileId ? formatSize(d.size) : 'lien'} ·{' '}
+                      {new Date(d.createdAt).toLocaleDateString('fr-FR')}
+                    </span>
+                  </span>
+                </label>
               ) : (
                 <div className="doc-row-wrap">
                   <button className="doc-row" onClick={() => onOpen(d.id)}>
@@ -303,6 +344,7 @@ export default function DocumentsPage({ openId, onOpen }: Props) {
                   >
                     ✏️
                   </button>
+                  <DeleteButton label={d.name} onConfirm={() => void remove(d)} />
                 </div>
               )}
             </li>

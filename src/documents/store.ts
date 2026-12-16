@@ -218,10 +218,21 @@ export function useDocuments() {
     [refresh, items],
   )
 
+  /** Supprime un ou plusieurs documents (fichiers ou liens), avec leur fichier enregistré. */
   const remove = useCallback(
-    async (doc: DocumentItem) => {
-      await documents.remove(doc.id)
-      if (doc.fileId) await files.remove(doc.fileId)
+    async (docs: DocumentItem | DocumentItem[]) => {
+      const list = Array.isArray(docs) ? docs : [docs]
+      const ids = new Set(list.map((d) => d.id))
+      // Disparaît tout de suite de l'écran, puis effacé du stockage.
+      setItems((prev) => prev?.filter((d) => !ids.has(d.id)))
+      try {
+        for (const doc of list) {
+          await documents.remove(doc.id)
+          if (doc.fileId) await files.remove(doc.fileId)
+        }
+      } catch (e) {
+        setError(`Suppression impossible : ${e instanceof Error ? e.message : String(e)}`)
+      }
       await refresh()
     },
     [refresh],

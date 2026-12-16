@@ -1995,3 +1995,88 @@ form.settings-row,
 .settings-row button {
   white-space: nowrap;
 }
+
+/* Suppression depuis les listes et mode sélection */
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.delete-button {
+  color: var(--color-danger);
+}
+
+.delete-confirm {
+  display: flex;
+  gap: 0.3rem;
+  flex: none;
+}
+
+.delete-confirm button {
+  padding: 0.35rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+.selection-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  margin-bottom: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.selection-actions {
+  display: flex;
+  gap: 0.4rem;
+  margin-left: auto;
+}
+
+.doc-row.selectable {
+  cursor: pointer;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.doc-row.selectable input {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.doc-row.selected,
+.gallery-item.selected {
+  border-color: var(--color-danger) !important;
+  outline: 2px solid var(--color-danger);
+  outline-offset: -2px;
+}
+
+.thumb {
+  position: relative;
+}
+
+.select-mark {
+  position: absolute;
+  top: 0.4rem;
+  left: 0.4rem;
+  width: 1.6rem;
+  height: 1.6rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: rgb(0 0 0 / 0.35);
+  color: #fff;
+  font-weight: 700;
+}
+
+.gallery-item.selected .select-mark {
+  background: var(--color-danger);
+}
