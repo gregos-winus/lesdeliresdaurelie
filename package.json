@@ -11,7 +11,8 @@
     "test": "vitest run",
     "generate-pwa-assets": "pwa-assets-generator",
     "predev": "node scripts/copy-ocr-assets.mjs",
-    "prebuild": "node scripts/copy-ocr-assets.mjs"
+    "prebuild": "node scripts/copy-ocr-assets.mjs",
+    "generate-exemple": "node scripts/exemple/build.mjs"
   },
   "dependencies": {
     "@tesseract.js-data/fra": "^1.0.0",

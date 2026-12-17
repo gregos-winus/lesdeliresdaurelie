@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { PROJECT_ICONS, type ProjectInfo } from './projects'
+import { EXAMPLE_PROJECT_ID, PROJECT_ICONS, type ProjectInfo } from './projects'
 
 interface SwitcherProps {
   projects: ProjectInfo[]
@@ -7,10 +7,12 @@ interface SwitcherProps {
   onSelect(id: string): void
   onCreate(name: string, icon: string): void
   onManage(): void
+  /** Ouvre le projet exemple (le crée au premier appel). */
+  onExample(): void
 }
 
 /** Choix du projet ouvert, avec création rapide d'un nouveau projet. */
-export function ProjectSwitcher({ projects, current, onSelect, onCreate, onManage }: SwitcherProps) {
+export function ProjectSwitcher({ projects, current, onSelect, onCreate, onManage, onExample }: SwitcherProps) {
   const [open, setOpen] = useState(false)
   const [creating, setCreating] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -91,6 +93,19 @@ export function ProjectSwitcher({ projects, current, onSelect, onCreate, onManag
                   <span aria-hidden>＋</span> Nouveau projet
                 </button>
               </li>
+              {!projects.some((p) => p.id === EXAMPLE_PROJECT_ID) && (
+                <li role="none">
+                  <button
+                    role="menuitem"
+                    onClick={() => {
+                      setOpen(false)
+                      onExample()
+                    }}
+                  >
+                    <span aria-hidden>✨</span> Découvrir le projet exemple
+                  </button>
+                </li>
+              )}
               <li role="none">
                 <button
                   role="menuitem"
@@ -161,10 +176,25 @@ interface ManagerProps {
   onCreate(name: string, icon: string): void
   onUpdate(id: string, changes: Partial<Pick<ProjectInfo, 'name' | 'icon'>>): void
   onDelete(project: ProjectInfo): void
+  /** Crée le projet exemple, ou le remet dans son état d'origine (reset). */
+  onExample(reset: boolean): void
+  /** Chargement du projet exemple en cours. */
+  exampleBusy?: boolean
 }
 
 /** Fenêtre de gestion : renommer, changer l'icône, ouvrir, créer et supprimer des projets. */
-export function ProjectManager({ projects, currentId, onClose, onSelect, onCreate, onUpdate, onDelete }: ManagerProps) {
+export function ProjectManager({
+  projects,
+  currentId,
+  onClose,
+  onSelect,
+  onCreate,
+  onUpdate,
+  onDelete,
+  onExample,
+  exampleBusy,
+}: ManagerProps) {
+  const hasExample = projects.some((p) => p.id === EXAMPLE_PROJECT_ID)
   const ref = useRef<HTMLDialogElement>(null)
   const [adding, setAdding] = useState(false)
 
@@ -238,6 +268,21 @@ export function ProjectManager({ projects, currentId, onClose, onSelect, onCreat
         </button>
       )}
       <p className="muted small">Le projet ouvert ne peut pas être supprimé : ouvrez-en un autre d'abord.</p>
+      <section className="project-example">
+        <span className="project-example-icon" aria-hidden>
+          ✨
+        </span>
+        <div>
+          <h3>Projet exemple</h3>
+          <p className="muted small">
+            Une maison de 140 m² construite par un promoteur entre janvier 2027 et juin 2028, pour 900 000 € : documents,
+            échéancier, dépenses, suivi de chantier, inspirations, plans et maquette 3D déjà remplis.
+          </p>
+        </div>
+        <button disabled={exampleBusy} onClick={() => onExample(hasExample)}>
+          {exampleBusy ? 'Chargement…' : hasExample ? 'Remettre à zéro' : 'Ajouter'}
+        </button>
+      </section>
     </dialog>
   )
 }

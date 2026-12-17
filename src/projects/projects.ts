@@ -20,6 +20,9 @@ const CURRENT_KEY = 'lesdeliresdaurelie:projet-ouvert'
 export const DEFAULT_PROJECT_ID = 'principal'
 const BASE_DB_NAME = 'lesdeliresdaurelie'
 
+/** Projet exemple intégré à l'app (voir src/exemple/). */
+export const EXAMPLE_PROJECT_ID = 'exemple'
+
 export const PROJECT_ICONS = ['🏠', '🏡', '🏢', '🏚️', '🏖️', '⛰️', '🛠️', '🪴', '🛋️', '🚿'] as const
 
 /** Nom de la base IndexedDB qui contient les données du projet. */
@@ -73,6 +76,12 @@ export function createProject(name: string, icon: string = PROJECT_ICONS[0]): Pr
   }
   saveList([...listProjects(), project])
   return project
+}
+
+/** Ajoute un projet dont l'identifiant est fixé d'avance (projet exemple). Sans effet s'il existe déjà. */
+export function addProject(project: ProjectInfo): void {
+  const list = listProjects()
+  if (!list.some((p) => p.id === project.id)) saveList([...list, project])
 }
 
 export function updateProject(id: string, changes: Partial<Pick<ProjectInfo, 'name' | 'icon'>>): void {
