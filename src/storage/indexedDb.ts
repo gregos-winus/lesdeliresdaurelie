@@ -1,7 +1,6 @@
-import { openDB, type IDBPDatabase } from 'idb'
+import { deleteDB, openDB, type IDBPDatabase } from 'idb'
+import { dbNameFor, getCurrentProjectId } from '../projects/projects'
 import type { BlobStore, Entity, NewEntity, Repository } from './types'
-
-const DB_NAME = 'lesdeliresdaurelie'
 
 /**
  * Collections (« tables ») de données de l'application, une par type d'élément.
@@ -16,9 +15,30 @@ const FILES_STORE = 'files'
 const DB_VERSION = 5
 
 let dbPromise: Promise<IDBPDatabase> | undefined
+/** Projet dont la base est ouverte. Chaque projet a sa propre base. */
+let openProjectId = getCurrentProjectId()
+
+/** Change le projet dont les données sont lues et écrites. */
+export function switchProjectDatabase(projectId: string): void {
+  if (projectId === openProjectId) return
+  const previous = dbPromise
+  dbPromise = undefined
+  openProjectId = projectId
+  void previous?.then((db) => db.close()).catch(() => {})
+}
+
+export function currentDatabaseProject(): string {
+  return openProjectId
+}
+
+/** Efface toutes les données d'un projet (irréversible). */
+export async function deleteProjectDatabase(projectId: string): Promise<void> {
+  if (projectId === openProjectId) throw new Error('Impossible d’effacer le projet ouvert.')
+  await deleteDB(dbNameFor(projectId))
+}
 
 function getDb(): Promise<IDBPDatabase> {
-  dbPromise ??= openDB(DB_NAME, DB_VERSION, {
+  dbPromise ??= openDB(dbNameFor(openProjectId), DB_VERSION, {
     upgrade(db) {
       for (const name of STORES) {
         if (!db.objectStoreNames.contains(name)) {

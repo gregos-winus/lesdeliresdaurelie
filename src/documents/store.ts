@@ -113,6 +113,12 @@ async function runQueue() {
   }
 }
 
+/** Oublie les analyses en attente (changement de projet) : elles seront relancées à la prochaine ouverture du projet. */
+export function clearAnalysisQueue(): void {
+  queue.length = 0
+  pending.clear()
+}
+
 /** Analyse les documents qui ne l'ont pas encore été (import avec une ancienne version de l'app). */
 export async function analyzeExistingDocuments(): Promise<void> {
   const docs = await documents.list()
