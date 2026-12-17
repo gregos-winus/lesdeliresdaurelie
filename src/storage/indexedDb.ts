@@ -10,7 +10,7 @@ export const STORES = ['documents', 'echeances', 'observations', 'depenses', 'pr
 export type StoreName = (typeof STORES)[number]
 
 /** Collection qui contient le contenu des fichiers (PDF, images…). */
-const FILES_STORE = 'files'
+export const FILES_STORE = 'files'
 
 const DB_VERSION = 5
 
@@ -37,8 +37,9 @@ export async function deleteProjectDatabase(projectId: string): Promise<void> {
   await deleteDB(dbNameFor(projectId))
 }
 
-function getDb(): Promise<IDBPDatabase> {
-  dbPromise ??= openDB(dbNameFor(openProjectId), DB_VERSION, {
+/** Ouvre la base d'un projet (créée si besoin), même si ce n'est pas le projet ouvert. */
+export function openProjectDatabase(projectId: string): Promise<IDBPDatabase> {
+  return openDB(dbNameFor(projectId), DB_VERSION, {
     upgrade(db) {
       for (const name of STORES) {
         if (!db.objectStoreNames.contains(name)) {
@@ -50,6 +51,10 @@ function getDb(): Promise<IDBPDatabase> {
       }
     },
   })
+}
+
+function getDb(): Promise<IDBPDatabase> {
+  dbPromise ??= openProjectDatabase(openProjectId)
   return dbPromise
 }
 

@@ -9,6 +9,7 @@ import type { ResultType } from './search/searchIndex'
 import { ProjectManager, ProjectSwitcher } from './projects/ProjectSwitcher'
 import {
   createProject,
+  EXAMPLE_PROJECT_ID,
   getCurrentProjectId,
   listProjects,
   removeProject,
@@ -170,6 +171,9 @@ function TabMenu({ current, onSelect }: { current: TabId; onSelect(id: TabId): v
 function useProjects() {
   const [projects, setProjects] = useState<ProjectInfo[]>(listProjects)
   const [currentId, setCurrentId] = useState(getCurrentProjectId)
+  /** Change quand les données du projet ouvert sont remplacées d'un coup (projet exemple remis à zéro). */
+  const [dataVersion, setDataVersion] = useState(0)
+  const [exampleBusy, setExampleBusy] = useState(false)
   const current = projects.find((p) => p.id === currentId) ?? projects[0]
 
   useEffect(() => {
@@ -189,7 +193,35 @@ function useProjects() {
   return {
     projects,
     current,
+    dataVersion,
+    exampleBusy,
     select,
+    /** Ouvre le projet exemple. Il est créé s'il n'existe pas encore, ou remis dans son état d'origine (reset). */
+    async openExample(reset = false) {
+      if (!reset && projects.some((p) => p.id === EXAMPLE_PROJECT_ID)) {
+        select(EXAMPLE_PROJECT_ID)
+        return true
+      }
+      if (reset && !window.confirm('Remettre le projet exemple dans son état d’origine ?\n\nVos modifications dans ce projet seront perdues.'))
+        return false
+      setExampleBusy(true)
+      try {
+        const { installExampleProject } = await import('./exemple/seed')
+        await installExampleProject()
+        setProjects(listProjects())
+        if (currentId === EXAMPLE_PROJECT_ID) {
+          clearAnalysisQueue()
+          setDataVersion((v) => v + 1)
+          setTimeout(() => void analyzeExistingDocuments(), 1500)
+        } else select(EXAMPLE_PROJECT_ID)
+        return true
+      } catch (e) {
+        window.alert(`Chargement du projet exemple impossible : ${e instanceof Error ? e.message : String(e)}`)
+        return false
+      } finally {
+        setExampleBusy(false)
+      }
+    },
     create(name: string, icon: string) {
       const p = createProject(name, icon)
       setProjects(listProjects())
@@ -240,6 +272,14 @@ export default function App() {
     setLastQuery('')
     navigate({ tab: route.tab }, true)
   }
+  const openExample = async (reset = false) => {
+    const ok = await projects.openExample(reset)
+    if (ok) {
+      setLastQuery('')
+      navigate({ tab: route.tab }, true)
+    }
+    return ok
+  }
   const createProject = (name: string, icon: string) => {
     projects.create(name, icon)
     setLastQuery('')
@@ -253,6 +293,7 @@ export default function App() {
       onSelect={selectProject}
       onCreate={createProject}
       onManage={() => setManaging(true)}
+      onExample={() => void openExample()}
     />
   )
 
@@ -293,7 +334,7 @@ export default function App() {
           {switcher}
           {!online && <span className="status offline">Hors ligne</span>}
         </header>
-        <main key={projects.current.id}>
+        <main key={`${projects.current.id}:${projects.dataVersion}`}>
           {route.tab === 'documents' && (
             <DocumentsPage openId={route.param} onOpen={(id) => navigate({ tab: 'documents', param: id })} />
           )}
@@ -347,6 +388,10 @@ export default function App() {
           }}
           onUpdate={projects.update}
           onDelete={(p) => void projects.remove(p)}
+          onExample={(reset) => {
+            void openExample(reset).then((ok) => ok && setManaging(false))
+          }}
+          exampleBusy={projects.exampleBusy}
         />
       )}
     </div>
