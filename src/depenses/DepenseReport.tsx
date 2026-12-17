@@ -29,7 +29,7 @@ export default function DepenseReport({ items, scopeLabel, budget, projectName, 
   const [now] = useState(() => new Date())
   const t = totals(items)
   const byCategory = groupBy(items, (d) => d.category)
-  const byProject = groupBy(items, (d) => d.projectId ?? '', (id) => (id ? (projectName(id) ?? 'Projet supprimé') : 'Sans projet'))
+  const byProject = groupBy(items, (d) => d.projectId ?? '', (id) => (id ? (projectName(id) ?? 'Lot supprimé') : 'Sans lot'))
   const payers = byPayer(items)
   const stamp = now.toISOString().slice(0, 10)
 
@@ -121,11 +121,11 @@ export default function DepenseReport({ items, scopeLabel, budget, projectName, 
 
       {byProject.length > 1 && (
         <section className="report-block">
-          <h3>Par projet</h3>
+          <h3>Par lot</h3>
           <table className="report-table">
             <thead>
               <tr>
-                <th>Projet</th>
+                <th>Lot</th>
                 <th>Dépensé</th>
                 <th>Prévision</th>
               </tr>
