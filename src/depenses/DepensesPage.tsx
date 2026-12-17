@@ -30,7 +30,7 @@ type View = 'mois' | 'categories' | 'projets' | 'payeurs' | 'recurrentes'
 const VIEWS: { id: View; label: string }[] = [
   { id: 'mois', label: 'Par date' },
   { id: 'categories', label: 'Par catégorie' },
-  { id: 'projets', label: 'Par projet' },
+  { id: 'projets', label: 'Par lot' },
   { id: 'payeurs', label: 'Par payeur' },
   { id: 'recurrentes', label: 'Récurrentes' },
 ]
@@ -102,7 +102,7 @@ export default function DepensesPage({ openId, onOpen }: Props) {
   const t = totals(inScope)
   const scopeProjet = projets.find((p) => p.id === scope)
   const budget = scope === 'tout' ? budgets.find((b) => !b.category)?.amount : scopeProjet?.budget
-  const scopeLabel = scope === 'tout' ? 'Toute la maison' : scope === 'sans' ? 'Dépenses sans projet' : (scopeProjet?.name ?? '')
+  const scopeLabel = scope === 'tout' ? 'Toute la maison' : scope === 'sans' ? 'Dépenses sans lot' : (scopeProjet?.name ?? '')
 
   const payers = useMemo(() => [...new Set(all.map((d) => d.payer).filter((x): x is string => !!x))].sort(), [all])
   const merchants = useMemo(() => [...new Set(all.map((d) => d.merchant).filter((x): x is string => !!x))].sort(), [all])
@@ -242,7 +242,7 @@ export default function DepensesPage({ openId, onOpen }: Props) {
       )
     })
   } else if (view === 'projets') {
-    content = groupBy(visible, (d) => d.projectId ?? '', (id) => (id ? (projectName(id) ?? 'Projet supprimé') : 'Sans projet')).map(
+    content = groupBy(visible, (d) => d.projectId ?? '', (id) => (id ? (projectName(id) ?? 'Lot supprimé') : 'Sans lot')).map(
       (g) => {
         const b = projets.find((p) => p.id === g.key)?.budget
         return groupSection(
@@ -313,7 +313,7 @@ export default function DepensesPage({ openId, onOpen }: Props) {
       <div className="page-header">
         <h2>Dépenses</h2>
         <div className="header-actions">
-          <button onClick={() => onOpen('reglages')} title="Projets et budgets">
+          <button onClick={() => onOpen('reglages')} title="Lots et budgets">
             ⚙️ Budgets
           </button>
           <button onClick={() => onOpen('rapport')} disabled={!visible.length}>
@@ -336,11 +336,11 @@ export default function DepensesPage({ openId, onOpen }: Props) {
         </p>
       )}
 
-      <div className="chips" role="tablist" aria-label="Projet">
+      <div className="chips" role="tablist" aria-label="Lot">
         {[
           { id: 'tout', label: '🏠 Tout' },
           ...projets.filter((p) => !p.archived || p.id === scope).map((p) => ({ id: p.id, label: p.name })),
-          ...(projets.length && all.some((d) => !d.projectId) ? [{ id: 'sans', label: 'Sans projet' }] : []),
+          ...(projets.length && all.some((d) => !d.projectId) ? [{ id: 'sans', label: 'Sans lot' }] : []),
         ].map((s) => (
           <button
             key={s.id}
@@ -353,7 +353,7 @@ export default function DepensesPage({ openId, onOpen }: Props) {
           </button>
         ))}
         <button className="chip" onClick={() => onOpen('reglages')}>
-          + Projet
+          + Lot
         </button>
       </div>
 

@@ -856,3 +856,250 @@ select,
     font-size: 1.3rem;
   }
 }
+
+/* Projets : choix du projet ouvert et gestion */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.project-switcher {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.project-switcher-button {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.4rem 0.7rem 0.4rem 0.45rem;
+  text-align: left;
+  border-radius: var(--radius);
+}
+
+.project-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  border-radius: 0.6rem;
+  background: var(--color-primary-light);
+  font-size: 1.05rem;
+}
+
+.project-switcher-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  line-height: 1.15;
+}
+
+.project-switcher-kicker {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-muted);
+}
+
+.project-switcher-name {
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.project-switcher-button .caret {
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+.project-menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 0.4rem);
+  left: 0;
+  right: 0;
+  min-width: 15rem;
+  padding: 0.4rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  animation: pop-in 0.14s ease-out;
+}
+
+.app-header .project-menu {
+  left: auto;
+  right: 0;
+  width: min(20rem, calc(100vw - 2rem));
+}
+
+.project-menu ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 50dvh;
+  overflow-y: auto;
+}
+
+.project-menu hr {
+  border: none;
+  border-top: 1px solid var(--color-border);
+  margin: 0.35rem 0;
+}
+
+.project-menu button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  border: none;
+  background: none;
+  box-shadow: none;
+  padding: 0.55rem 0.7rem;
+  text-align: left;
+  font-size: 0.95rem;
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+}
+
+.project-menu button:hover:not(:disabled) {
+  background: var(--color-surface-2);
+}
+
+.project-menu button.active {
+  background: var(--color-primary-light);
+  color: var(--color-primary-strong);
+  font-weight: 600;
+}
+
+.project-menu-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-new {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.35rem;
+}
+
+.project-new-row {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.project-new-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.project-new-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.project-menu .project-new-actions button {
+  width: auto;
+  border: 1px solid var(--color-border);
+  justify-content: center;
+}
+
+.project-menu .project-new-actions button.primary {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+}
+
+.project-icon-picker {
+  width: 3.4rem;
+  flex: none;
+  font-size: 1.1rem;
+}
+
+.project-manager {
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 1.25rem;
+  border: none;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-text);
+}
+
+.project-manager::backdrop {
+  background: rgb(22 20 40 / 0.35);
+}
+
+.project-manager header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.project-manager h2 {
+  margin: 0;
+}
+
+.project-manager .icon-only {
+  border: none;
+  background: none;
+  box-shadow: none;
+  font-size: 1.1rem;
+}
+
+.project-manager-list {
+  list-style: none;
+  margin: 1rem 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.project-manager-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.project-manager-list li.current {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.project-manager-list input {
+  flex: 1;
+  min-width: 0;
+}
+
+.project-manager .small {
+  font-size: 0.85rem;
+  margin-bottom: 0;
+}
+
+@media (min-width: 960px) {
+  .sidebar .project-switcher {
+    flex: none;
+  }
+}

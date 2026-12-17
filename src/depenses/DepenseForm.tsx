@@ -310,7 +310,7 @@ export default function DepenseForm({
           </select>
         </label>
         <label>
-          Projet
+          Lot
           <select value={projectId} onChange={(e) => setProjectId(e.target.value)}>
             <option value="">Aucun</option>
             {activeProjets.map((p) => (

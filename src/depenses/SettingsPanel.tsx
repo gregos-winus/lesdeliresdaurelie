@@ -39,7 +39,7 @@ function ProjetRow({ p, onSave, onRemove }: { p: Projet; onSave: Props['onSavePr
   return (
     <li className={`settings-row${p.archived ? ' archived' : ''}`}>
       <input
-        aria-label="Nom du projet"
+        aria-label="Nom du lot"
         value={name}
         onChange={(e) => setName(e.target.value)}
         onBlur={() => name.trim() && name.trim() !== p.name && onSave(p.id, { ...p, name: name.trim() })}
@@ -53,7 +53,7 @@ function ProjetRow({ p, onSave, onRemove }: { p: Projet; onSave: Props['onSavePr
           Confirmer
         </button>
       ) : (
-        <button type="button" className="icon-button" aria-label="Supprimer le projet" onClick={() => setConfirm(true)}>
+        <button type="button" className="icon-button" aria-label="Supprimer le lot" onClick={() => setConfirm(true)}>
           🗑️
         </button>
       )}
@@ -61,7 +61,7 @@ function ProjetRow({ p, onSave, onRemove }: { p: Projet; onSave: Props['onSavePr
   )
 }
 
-/** Projets (étapes de la maison) et budgets : global et par catégorie. */
+/** Lots (étapes de la maison) et budgets : global et par catégorie. */
 export default function SettingsPanel({ projets, budgets, categories, onSaveProjet, onRemoveProjet, onSetBudget, onClose }: Props) {
   const [newName, setNewName] = useState('')
   const global = budgets.find((b) => !b.category)
@@ -72,7 +72,7 @@ export default function SettingsPanel({ projets, budgets, categories, onSaveProj
         <button type="button" onClick={onClose}>
           ‹ Retour
         </button>
-        <h3>Projets et budgets</h3>
+        <h3>Lots et budgets</h3>
       </div>
 
       <section>
@@ -85,10 +85,10 @@ export default function SettingsPanel({ projets, budgets, categories, onSaveProj
       </section>
 
       <section>
-        <h4>Projets</h4>
+        <h4>Lots</h4>
         <p className="muted">
-          Découpez la maison en projets ou étapes (gros œuvre, cuisine, salle de bain, jardin…), chacun avec son budget. « Terminer »
-          un projet le retire des choix sans effacer ses dépenses.
+          Découpez le projet en lots ou étapes (gros œuvre, cuisine, salle de bain, jardin…), chacun avec son budget. « Terminer »
+          un lot le retire des choix sans effacer ses dépenses.
         </p>
         <ul className="settings-list">
           <li className="settings-row settings-head muted">
@@ -108,7 +108,7 @@ export default function SettingsPanel({ projets, budgets, categories, onSaveProj
             setNewName('')
           }}
         >
-          <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nouveau projet, ex. : cuisine" />
+          <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nouveau lot, ex. : cuisine" />
           <button type="submit" className="primary">
             + Ajouter
           </button>

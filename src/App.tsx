@@ -6,6 +6,18 @@ import DepensesPage from './depenses/DepensesPage'
 import InspirationsPage, { type SharedLink } from './inspirations/InspirationsPage'
 import SearchPage from './search/SearchPage'
 import type { ResultType } from './search/searchIndex'
+import { ProjectManager, ProjectSwitcher } from './projects/ProjectSwitcher'
+import {
+  createProject,
+  getCurrentProjectId,
+  listProjects,
+  removeProject,
+  setCurrentProjectId,
+  updateProject,
+  type ProjectInfo,
+} from './projects/projects'
+import { deleteProjectDatabase, switchProjectDatabase } from './storage/indexedDb'
+import { analyzeExistingDocuments, clearAnalysisQueue } from './documents/store'
 
 // La 3D pèse lourd (three.js, lecteur IFC) : elle n'est chargée qu'à l'ouverture de l'onglet.
 const PlansPage = lazy(() => import('./viewer3d/PlansPage'))
@@ -154,6 +166,56 @@ function TabMenu({ current, onSelect }: { current: TabId; onSelect(id: TabId): v
   )
 }
 
+/** Projets : liste, projet ouvert et opérations. Chaque projet a ses propres données. */
+function useProjects() {
+  const [projects, setProjects] = useState<ProjectInfo[]>(listProjects)
+  const [currentId, setCurrentId] = useState(getCurrentProjectId)
+  const current = projects.find((p) => p.id === currentId) ?? projects[0]
+
+  useEffect(() => {
+    document.title = projects.length > 1 ? `${current.name} · Les délires d'Aurélie` : "Les délires d'Aurélie"
+  }, [current.name, projects.length])
+
+  const select = (id: string) => {
+    if (id === currentId) return
+    setCurrentProjectId(id)
+    clearAnalysisQueue()
+    switchProjectDatabase(id)
+    setCurrentId(id)
+    // Les documents du projet qui n'ont pas encore été lus le sont en arrière-plan.
+    setTimeout(() => void analyzeExistingDocuments(), 1500)
+  }
+
+  return {
+    projects,
+    current,
+    select,
+    create(name: string, icon: string) {
+      const p = createProject(name, icon)
+      setProjects(listProjects())
+      select(p.id)
+    },
+    update(id: string, changes: Partial<Pick<ProjectInfo, 'name' | 'icon'>>) {
+      updateProject(id, changes)
+      setProjects(listProjects())
+    },
+    async remove(project: ProjectInfo) {
+      if (project.id === currentId) return
+      const ok = window.confirm(
+        `Supprimer le projet « ${project.name} » ?\n\nTous ses documents, échéances, dépenses, observations, inspirations et plans seront effacés de cet appareil. Cette action est irréversible.`,
+      )
+      if (!ok) return
+      try {
+        await deleteProjectDatabase(project.id)
+        removeProject(project.id)
+      } catch (e) {
+        window.alert(`Suppression impossible : ${e instanceof Error ? e.message : String(e)}`)
+      }
+      setProjects(listProjects())
+    },
+  }
+}
+
 const SEARCH_TABS: Record<ResultType, TabId> = {
   plan: 'plans',
   document: 'documents',
@@ -167,8 +229,32 @@ export default function App() {
   const [shared, setShared] = useState(readSharedLink)
   const [route, navigate] = useRoute()
   const [lastQuery, setLastQuery] = useState('')
+  const projects = useProjects()
+  const [managing, setManaging] = useState(false)
 
   const selectTab = (id: TabId) => navigate({ tab: id, param: id === 'recherche' ? lastQuery || undefined : undefined })
+
+  /** Ouvre un autre projet en restant sur le même onglet (sans l'élément ouvert, qui appartient à l'ancien projet). */
+  const selectProject = (id: string) => {
+    projects.select(id)
+    setLastQuery('')
+    navigate({ tab: route.tab }, true)
+  }
+  const createProject = (name: string, icon: string) => {
+    projects.create(name, icon)
+    setLastQuery('')
+    navigate({ tab: route.tab }, true)
+  }
+
+  const switcher = (
+    <ProjectSwitcher
+      projects={projects.projects}
+      current={projects.current}
+      onSelect={selectProject}
+      onCreate={createProject}
+      onManage={() => setManaging(true)}
+    />
+  )
 
   return (
     <div className="app">
@@ -179,6 +265,7 @@ export default function App() {
           </span>
           <span className="brand-name">Les délires d'Aurélie</span>
         </div>
+        {switcher}
         <nav>
           <ul className="side-nav">
             {TABS.map((t) => (
@@ -202,15 +289,11 @@ export default function App() {
       <div className="content">
         <header className="app-header">
           <TabMenu current={route.tab} onSelect={selectTab} />
-          <h1>
-            <span className="brand-logo" aria-hidden>
-              ✿
-            </span>{' '}
-            Les délires d'Aurélie
-          </h1>
+          <h1 className="visually-hidden">Les délires d'Aurélie</h1>
+          {switcher}
           {!online && <span className="status offline">Hors ligne</span>}
         </header>
-        <main>
+        <main key={projects.current.id}>
           {route.tab === 'documents' && (
             <DocumentsPage openId={route.param} onOpen={(id) => navigate({ tab: 'documents', param: id })} />
           )}
@@ -249,6 +332,23 @@ export default function App() {
           )}
         </main>
       </div>
+      {managing && (
+        <ProjectManager
+          projects={projects.projects}
+          currentId={projects.current.id}
+          onClose={() => setManaging(false)}
+          onSelect={(id) => {
+            setManaging(false)
+            selectProject(id)
+          }}
+          onCreate={(name, icon) => {
+            setManaging(false)
+            createProject(name, icon)
+          }}
+          onUpdate={projects.update}
+          onDelete={(p) => void projects.remove(p)}
+        />
+      )}
     </div>
   )
 }
