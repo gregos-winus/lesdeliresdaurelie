@@ -1,4 +1,4 @@
-# Les délires d'Aurélie
+# Nidbati
 
 Progressive web app (installable sur téléphone et ordinateur, utilisable hors ligne).
 

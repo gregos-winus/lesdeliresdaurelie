@@ -14,9 +14,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
-        name: "Les délires d'Aurélie",
-        short_name: 'Aurélie',
-        description: "L'application des délires d'Aurélie",
+        name: 'Nidbati',
+        short_name: 'Nidbati',
+        description: "Nidbati, l'application de suivi de chantier",
         lang: 'fr',
         theme_color: '#c2185b',
         background_color: '#f4f5f9',

@@ -134,7 +134,7 @@ export function floorPlanSvg() {
   out.push(`<text x="16" y="30" font-size="20" font-weight="700">Maison « Les Tilleuls » — Plan RDC</text>`)
   out.push(`<text x="16" y="56" font-size="14" fill="#4b5259">Plain-pied · 140,6 m² habitables · 3 chambres + bureau</text>`)
   out.push(`<text x="16" y="78" font-size="14" fill="#4b5259">Échelle 1/100 (A3) · Indice B · 15/11/2026</text>`)
-  out.push(`<text x="16" y="102" font-size="12" fill="#8b949c">Projet exemple, données fictives · Les délires d'Aurélie</text></g>`)
+  out.push(`<text x="16" y="102" font-size="12" fill="#8b949c">Projet exemple, données fictives · Nidbati</text></g>`)
   out.push('</svg>')
   return out.join('\n')
 }
