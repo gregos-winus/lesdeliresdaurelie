@@ -11,15 +11,9 @@
 }
 
 .brand-logo {
-  display: inline-grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 0.65rem;
-  background: var(--gradient-brand);
-  color: #fff;
-  font-size: 1.05rem;
-  box-shadow: 0 4px 12px rgb(163 62 214 / 0.3);
+  display: block;
+  height: 2.6rem;
+  width: auto;
   flex: none;
 }
 
@@ -60,7 +54,6 @@
 .app-header h1 .brand-logo {
   width: 1.75rem;
   height: 1.75rem;
-  font-size: 0.95rem;
 }
 
 .tab-menu {

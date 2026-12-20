@@ -177,7 +177,7 @@ function useProjects() {
   const current = projects.find((p) => p.id === currentId) ?? projects[0]
 
   useEffect(() => {
-    document.title = projects.length > 1 ? `${current.name} · Les délires d'Aurélie` : "Les délires d'Aurélie"
+    document.title = projects.length > 1 ? `${current.name} · Nidbati` : 'Nidbati'
   }, [current.name, projects.length])
 
   const select = (id: string) => {
@@ -301,10 +301,7 @@ export default function App() {
     <div className="app">
       <aside className="sidebar" aria-label="Navigation">
         <div className="brand">
-          <span className="brand-logo" aria-hidden>
-            ✿
-          </span>
-          <span className="brand-name">Les délires d'Aurélie</span>
+          <img className="brand-logo" src={`${import.meta.env.BASE_URL}logo.svg`} alt="Nidbati" />
         </div>
         {switcher}
         <nav>
@@ -330,7 +327,7 @@ export default function App() {
       <div className="content">
         <header className="app-header">
           <TabMenu current={route.tab} onSelect={selectTab} />
-          <h1 className="visually-hidden">Les délires d'Aurélie</h1>
+          <h1 className="visually-hidden">Nidbati</h1>
           {switcher}
           {!online && <span className="status offline">Hors ligne</span>}
         </header>
