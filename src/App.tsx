@@ -301,8 +301,7 @@ export default function App() {
     <div className="app">
       <aside className="sidebar" aria-label="Navigation">
         <div className="brand">
-          <img className="brand-logo" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" />
-          <span className="brand-name">Nidbati</span>
+          <img className="brand-logo" src={`${import.meta.env.BASE_URL}logo.svg`} alt="Nidbati" />
         </div>
         {switcher}
         <nav>

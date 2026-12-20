@@ -18,7 +18,7 @@ export default defineConfig({
         short_name: 'Nidbati',
         description: "Nidbati, l'application de suivi de chantier",
         lang: 'fr',
-        theme_color: '#C9653F',
+        theme_color: '#6F8F72',
         background_color: '#f4f5f9',
         display: 'standalone',
         start_url: base,
