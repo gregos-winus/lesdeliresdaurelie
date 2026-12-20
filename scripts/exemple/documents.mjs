@@ -36,7 +36,7 @@ function page(title, sender, meta, body) {
   return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${title}</title><style>${CSS}</style></head><body>
   <header><div class="logo">${sender.name}<small>${sender.line}</small></div><div class="meta">${meta}</div></header>
   ${body}
-  <footer>Document fictif créé pour le projet exemple de l’application Les délires d’Aurélie.</footer>
+  <footer>Document fictif créé pour le projet exemple de l’application Nidbati.</footer>
   </body></html>`
 }
 
@@ -46,7 +46,7 @@ export const DOCUMENT_HTML = {
   'presentation.pdf': () =>
     page(
       'Présentation du projet exemple',
-      { name: 'Les délires d’Aurélie', line: 'Projet exemple' },
+      { name: 'Nidbati', line: 'Projet exemple' },
       `Situation au ${date(SITUATION)}`,
       `<h1>Maison Les Tilleuls : le projet exemple</h1>
       <p>Ce projet montre l’application en situation réelle : une maison neuve de <b>${PROJECT.surface.toString().replace('.', ',')} m²</b> sur un terrain de ${PROJECT.plot} m², achetée sur plan à un promoteur (VEFA) pour un budget global de <b>${eur(PROJECT.budget)}</b>. Les travaux durent de janvier 2027 à juin 2028. La situation est figée au <b>${date(SITUATION)}</b> : la maison est hors d’eau et hors d’air, les cloisons et les réseaux sont en cours.</p>
